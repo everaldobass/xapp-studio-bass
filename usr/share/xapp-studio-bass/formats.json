@@ -1,0 +1,7 @@
+{
+  "mp3":  {"ext": "mp3",  "codec": "libmp3lame", "presets": {"cbr128": ["-b:a","128k"], "cbr192": ["-b:a","192k"], "cbr320": ["-b:a","320k"], "vbr_v0": ["-q:a","0"], "vbr_v2": ["-q:a","2"]}, "default": "cbr320"},
+  "flac": {"ext": "flac", "codec": "flac",       "presets": {"level5": ["-compression_level","5"]}, "default": "level5"},
+  "wav":  {"ext": "wav",  "codec": "pcm_s16le",  "presets": {"16bit": []}, "default": "16bit"},
+  "ogg":  {"ext": "ogg",  "codec": "libvorbis",  "presets": {"q5": ["-q:a","5"], "q7": ["-q:a","7"]}, "default": "q5"},
+  "m4a":  {"ext": "m4a",  "codec": "aac",        "presets": {"aac256": ["-b:a","256k"]}, "default": "aac256"}
+}

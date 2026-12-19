@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4a90e2;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#357abd;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+  <!-- Onda sonora estilizada -->
+  <path d="M8 32 Q14 22 20 32 T32 32 T44 32 T56 32" fill="none" stroke="url(#grad)" stroke-width="4" stroke-linecap="round"/>
+  <!-- Seta de conversao -->
+  <path d="M20 44 L32 32 L44 44" fill="none" stroke="#4a90e2" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 30 L32 32 L30 34" fill="#4a90e2"/>
+</svg>

@@ -1,0 +1,8 @@
+[Nemo Action]
+Name=Separar stems
+Comment=Separar vocais, bateria, baixo e outros
+Exec=xapp-studio-bass --separate %F
+Icon-Name=xapp-studio-bass
+Selection=s
+Mimetypes=audio/*;
+Quote=double

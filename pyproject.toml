@@ -1,0 +1,24 @@
+# Configuracao do ruff e pytest para desenvolvimento.
+#
+# A instalacao no sistema operacional e feita pelo debhelper (debian/*),
+# nao por este arquivo.
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["docs", "debian"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "RUF"]
+ignore = ["UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+# gi.require_version() precisa ser executado ANTES de from gi.repository import ...
+"usr/lib/xapp-studio-bass/xapp_studio_bass/main.py" = ["E402", "I001"]
+"usr/lib/xapp-studio-bass/xapp_studio_bass/window.py" = ["E402", "I001"]
+"usr/lib/xapp-studio-bass/xapp_studio_bass/ui/views/*.py" = ["E402", "I001"]
+"usr/lib/xapp-studio-bass/xapp_studio_bass/ui/widgets/*.py" = ["E402", "I001"]
+
+[tool.pytest.ini_options]
+pythonpath = ["usr/lib/xapp-studio-bass"]
+testpaths = ["tests"]

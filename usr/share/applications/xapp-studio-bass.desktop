@@ -1,0 +1,21 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=XApp Studio Bass
+GenericName=Estúdio de áudio
+Comment=Baixe, converta, toque, analise e separe stems de áudio
+Comment[pt_BR]=Baixe, converta, toque, analise e separe stems de áudio
+Exec=xapp-studio-bass %F
+Icon=xapp-studio-bass
+Terminal=false
+Categories=AudioVideo;Audio;AudioVideoEditing;GTK;
+Keywords=audio;mp3;convert;stems;bpm;demucs;ffmpeg;download;
+MimeType=audio/mpeg;audio/flac;audio/x-wav;audio/ogg;audio/mp4;audio/x-m4a;
+StartupNotify=true
+StartupWMClass=xapp-studio-bass
+X-GNOME-UsesNotifications=true
+Actions=Settings;
+
+[Desktop Action Settings]
+Name=Configurações
+Exec=xapp-studio-bass --view settings

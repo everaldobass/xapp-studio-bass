@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk+" version="3.0"/>
+  <object class="GtkWindow" id="main-window">
+    <property name="title">XApp Studio Bass</property>
+    <property name="default-width">1100</property>
+    <property name="default-height">720</property>
+    <child>
+      <object class="GtkBox" id="caixa-principal">
+        <property name="orientation">horizontal</property>
+        <child>
+          <object class="GtkStackSidebar" id="sidebar"/>
+        </child>
+        <child>
+          <object class="GtkStack" id="stack">
+            <child>
+              <object class="GtkBox" id="pagina-inicio"/>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+</interface>

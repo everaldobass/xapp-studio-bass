@@ -1,0 +1,8 @@
+{
+  "default": "htdemucs",
+  "models": [
+    {"id": "htdemucs",    "name": "HT Demucs (padrao)",       "stems": ["vocals","drums","bass","other"], "approx_ram_gb": 4, "speed": "medio"},
+    {"id": "htdemucs_ft", "name": "HT Demucs ajustado (fine-tuned)", "stems": ["vocals","drums","bass","other"], "approx_ram_gb": 4, "speed": "lento"},
+    {"id": "mdx_extra",   "name": "MDX Extra",                "stems": ["vocals","drums","bass","other"], "approx_ram_gb": 4, "speed": "medio"}
+  ]
+}

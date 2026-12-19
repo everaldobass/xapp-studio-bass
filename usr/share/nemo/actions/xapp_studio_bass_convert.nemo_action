@@ -1,0 +1,9 @@
+[Nemo Action]
+Name=Converter com XApp Studio Bass
+Name[pt_BR]=Converter com XApp Studio Bass
+Comment=Converter os arquivos de audio selecionados
+Exec=xapp-studio-bass --convert %F
+Icon-Name=xapp-studio-bass
+Selection=any
+Mimetypes=audio/*;
+Quote=double

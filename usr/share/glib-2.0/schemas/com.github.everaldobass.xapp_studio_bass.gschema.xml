@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist gettext-domain="xapp-studio-bass">
+  <enum id="com.github.everaldobass.xapp_studio_bass.OutputFormat">
+    <value nick="mp3"  value="0"/>
+    <value nick="flac" value="1"/>
+    <value nick="wav"  value="2"/>
+    <value nick="ogg"  value="3"/>
+    <value nick="m4a"  value="4"/>
+  </enum>
+  <enum id="com.github.everaldobass.xapp_studio_bass.Device">
+    <value nick="auto" value="0"/>
+    <value nick="cpu"  value="1"/>
+    <value nick="gpu"  value="2"/>
+  </enum>
+
+  <schema id="com.github.everaldobass.xapp_studio_bass" path="/com/github/everaldobass/xapp_studio_bass/">
+    <!-- Geral -->
+    <key type="i" name="window-width"><default>1100</default><summary>Largura da janela</summary></key>
+    <key type="i" name="window-height"><default>720</default><summary>Altura da janela</summary></key>
+    <key type="b" name="window-maximized"><default>false</default><summary>Janela maximizada</summary></key>
+    <key type="s" name="last-view"><default>'home'</default><summary>Ultima tela aberta</summary></key>
+    <key type="s" name="library-dir"><default>''</default>
+      <summary>Pasta da biblioteca</summary>
+      <description>Vazio = Musica/XAppStudioBass.</description></key>
+    <key type="i" name="max-parallel-tasks"><range min="1" max="4"/><default>2</default><summary>Tarefas em paralelo</summary></key>
+    <key type="b" name="notify-on-finish"><default>true</default><summary>Notificar ao concluir tarefas</summary></key>
+
+    <!-- Download -->
+    <key type="s" name="download-dir"><default>''</default><summary>Pasta de downloads</summary></key>
+    <key type="b" name="analyze-after-download"><default>false</default><summary>Analisar BPM e tom apos baixar</summary></key>
+    <key type="b" name="copyright-notice-shown"><default>false</default><summary>Aviso de direitos autorais ja exibido</summary></key>
+
+    <!-- Conversao -->
+    <key name="output-format" enum="com.github.everaldobass.xapp_studio_bass.OutputFormat"><default>'mp3'</default><summary>Formato de saida</summary></key>
+    <key type="s" name="output-preset"><default>'cbr320'</default><summary>Preset de qualidade</summary></key>
+    <key type="b" name="write-tags"><default>true</default><summary>Gravar tags nos arquivos</summary></key>
+
+    <!-- Reproducao -->
+    <key type="d" name="volume"><range min="0.0" max="1.0"/><default>0.8</default><summary>Volume</summary></key>
+    <key type="b" name="accurate-seek"><default>false</default><summary>Busca precisa</summary></key>
+    <key type="b" name="restore-queue"><default>true</default><summary>Restaurar fila ao abrir</summary></key>
+
+    <!-- Analise -->
+    <key type="b" name="bpm-octave-fix"><default>true</default><summary>Corrigir oitava do BPM (70-180)</summary></key>
+
+    <!-- Separacao -->
+    <key type="s" name="separation-model"><default>'htdemucs'</default><summary>Modelo de separacao</summary></key>
+    <key name="separation-device" enum="com.github.everaldobass.xapp_studio_bass.Device"><default>'auto'</default><summary>Dispositivo</summary></key>
+    <key type="b" name="separation-fallback-cpu"><default>true</default><summary>Voltar para CPU em caso de erro na GPU</summary></key>
+
+    <!-- Avancado -->
+    <key type="s" name="pytorch-index-url"><default>''</default>
+      <summary>Indice do PyTorch</summary>
+      <description>Vazio = indice CPU oficial.</description></key>
+    <key type="b" name="debug-logging"><default>false</default><summary>Log detalhado</summary></key>
+    <key type="as" name="dismissed-notices"><default>[]</default><summary>Avisos dispensados</summary></key>
+  </schema>
+</schemalist>

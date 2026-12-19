@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <path d="M8 32 Q14 22 20 32 T32 32 T44 32 T56 32" fill="none" stroke="#bebebe" stroke-width="4" stroke-linecap="round"/>
+  <path d="M20 44 L32 32 L44 44" fill="none" stroke="#bebebe" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M30 30 L32 32 L30 34" fill="#bebebe"/>
+</svg>

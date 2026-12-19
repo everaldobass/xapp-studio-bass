@@ -1,0 +1,27 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_build:
+	for po in po/*.po; do \
+	  lang=$$(basename $$po .po); \
+	  install -d usr/share/locale/$$lang/LC_MESSAGES; \
+	  msgfmt -o usr/share/locale/$$lang/LC_MESSAGES/xapp-studio-bass.mo $$po; \
+	done
+
+override_dh_auto_clean:
+	rm -rf usr/share/locale
+	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+
+override_dh_auto_build:
+	for po in po/*.po; do \
+	  lang=$$(basename $$po .po); \
+	  install -d usr/share/locale/$$lang/LC_MESSAGES; \
+	  msgfmt -o usr/share/locale/$$lang/LC_MESSAGES/xapp-studio-bass.mo $$po; \
+	done
+	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+
+override_dh_install:
+	find . -type d -name __pycache__ -exec rm -rf {} + 2>/dev/null || true
+	dh_install

@@ -1,0 +1,24 @@
+/* CSS minimo do XApp Studio Bass (doc 06) */
+
+.task-row {
+    border: 1px solid shade(@bg_color, 0.85);
+    border-radius: 4px;
+    padding: 6px;
+    margin: 2px;
+}
+
+.task-progress {
+    min-height: 14px;
+}
+
+.mixer-channel {
+    border: 1px solid shade(@bg_color, 0.85);
+    border-radius: 4px;
+    padding: 8px;
+    margin: 4px;
+}
+
+.empty-state {
+    color: shade(@fg_color, 0.6);
+    font-style: italic;
+}

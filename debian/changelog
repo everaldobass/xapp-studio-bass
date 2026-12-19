@@ -1,0 +1,15 @@
+xapp-studio-bass (1.0.0) adrien; urgency=medium
+
+  * Versao 1.0.0 - conclusao de todas as fases do roteiro.
+  * Fase 0: Esqueleto do pacote (debian/, schema GSettings, .desktop).
+  * Fase 1: Nucleo (domain, infrastructure, application).
+  * Fase 2: Janela e navegacao (XApp.GtkWindow, HeaderBar, PlayerBar).
+  * Fase 3: Download e conversao (yt-dlp, FFmpeg, integridade).
+  * Fase 4: Player (GStreamer playbin, volume, mudo, busca).
+  * Fase 5: Biblioteca e historico (SQLite WAL, busca, ordenacao).
+  * Fase 6: Analise musical (librosa em subprocesso, cache SHA1).
+  * Fase 7: Separacao de stems (Demucs em subprocesso, --probe).
+  * Fase 8: Configuracoes, diagnostico e componentes (GSettings, pip).
+  * Fase 9: Integracao com desktop (notificacoes, CLI, i18n pt_BR).
+
+ -- Everaldo Bass <SEU-EMAIL@exemplo.com>  Fri, 18 Dec 2026 23:30:00 +0000

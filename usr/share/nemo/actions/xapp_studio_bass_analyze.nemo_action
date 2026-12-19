@@ -1,0 +1,8 @@
+[Nemo Action]
+Name=Analisar BPM e tom
+Comment=Detectar BPM e tonalidade com o XApp Studio Bass
+Exec=xapp-studio-bass --analyze %F
+Icon-Name=xapp-studio-bass
+Selection=any
+Mimetypes=audio/*;
+Quote=double

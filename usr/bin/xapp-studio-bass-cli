@@ -1,0 +1,11 @@
+#!/usr/bin/python3
+"""Lancador da CLI do XApp Studio Bass."""
+
+import sys
+
+sys.path.insert(0, "/usr/lib/xapp-studio-bass")
+
+from xapp_studio_bass.cli import main
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

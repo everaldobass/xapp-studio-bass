@@ -1,0 +1,268 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: xapp-studio-bass 0.1.0\n"
+"Report-Msgid-Bugs-To: Everaldo Bass <SEU-EMAIL@exemplo.com>\n"
+"POT-Creation-Date: 2026-12-18 12:00+0000\n"
+"PO-Revision-Date: 2026-12-18 12:00+0000\n"
+"Last-Translator: Everaldo Bass <SEU-EMAIL@exemplo.com>\n"
+"Language-Team: Portuguese (Brazil)\n"
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: xapp-studio-bass gen-pot.sh\n"
+
+msgid "XApp Studio Bass"
+msgstr "XApp Studio Bass"
+
+msgid "Estudio de audio para o Linux Mint"
+msgstr "Estudio de audio para o Linux Mint"
+
+msgid "Configuracoes"
+msgstr "Configuracoes"
+
+msgid "translator-credits"
+msgstr ""
+
+msgid "Menu"
+msgstr "Menu"
+
+msgid "Início"
+msgstr "Início"
+
+msgid "Conversor"
+msgstr "Conversor"
+
+msgid "Separar Stems"
+msgstr "Separar Stems"
+
+msgid "Biblioteca"
+msgstr "Biblioteca"
+
+msgid "Historico de tarefas"
+msgstr "Historico de tarefas"
+
+msgid "Faixas"
+msgstr "Faixas"
+
+msgid "Titulo"
+msgstr "Titulo"
+
+msgid "Artista"
+msgstr "Artista"
+
+msgid "Duracao"
+msgstr "Duracao"
+
+msgid "Formato"
+msgstr "Formato"
+
+msgid "BPM"
+msgstr "BPM"
+
+msgid "Tom"
+msgstr "Tom"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Caminho"
+msgstr "Caminho"
+
+msgid "Nenhuma faixa na biblioteca."
+msgstr "Nenhuma faixa na biblioteca."
+
+msgid "Pasta da biblioteca:"
+msgstr "Pasta da biblioteca:"
+
+msgid "Escolher pasta…"
+msgstr "Escolher pasta…"
+
+msgid "Tarefas em paralelo:"
+msgstr "Tarefas em paralelo:"
+
+msgid "Notificar ao concluir tarefas"
+msgstr "Notificar ao concluir tarefas"
+
+msgid "Pasta de downloads:"
+msgstr "Pasta de downloads:"
+
+msgid "Analisar BPM e tom após baixar"
+msgstr "Analisar BPM e tom apos baixar"
+
+msgid "Formato de saída:"
+msgstr "Formato de saida:"
+
+msgid "Gravar tags nos arquivos"
+msgstr "Gravar tags nos arquivos"
+
+msgid "Busca precisa"
+msgstr "Busca precisa"
+
+msgid "Restaurar fila ao abrir"
+msgstr "Restaurar fila ao abrir"
+
+msgid "Modelo de separação:"
+msgstr "Modelo de separacao:"
+
+msgid "Dispositivo:"
+msgstr "Dispositivo:"
+
+msgid "Voltar para CPU em caso de erro na GPU"
+msgstr "Voltar para CPU em caso de erro na GPU"
+
+msgid "Detectar hardware"
+msgstr "Detectar hardware"
+
+msgid "Componentes opcionais"
+msgstr "Componentes opcionais"
+
+msgid "Componentes pesados (yt-dlp atualizado, PyTorch, Demucs, librosa) "
+msgstr "Componentes pesados (yt-dlp atualizado, PyTorch, Demucs, librosa) "
+
+msgid "sao instalados sob demanda no diretorio do usuario."
+msgstr "sao instalados sob demanda no diretorio do usuario."
+
+msgid "Saida da instalacao"
+msgstr "Saida da instalacao"
+
+msgid "Diagnostico completo"
+msgstr "Diagnostico completo"
+
+msgid "URL do índice PyTorch:"
+msgstr "URL do indice PyTorch:"
+
+msgid "Log detalhado"
+msgstr "Log detalhado"
+
+msgid "Abrir pasta de logs"
+msgstr "Abrir pasta de logs"
+
+msgid "Limpar cache de analise"
+msgstr "Limpar cache de analise"
+
+msgid "Restaurar padroes"
+msgstr "Restaurar padroes"
+
+msgid "Instalar"
+msgstr "Instalar"
+
+msgid "Remover"
+msgstr "Remover"
+
+msgid "Instalado"
+msgstr "Instalado"
+
+msgid "Nao instalado"
+msgstr "Nao instalado"
+
+msgid "Tocar"
+msgstr "Tocar"
+
+msgid "Analisar BPM/Tom"
+msgstr "Analisar BPM/Tom"
+
+msgid "Abrir pasta"
+msgstr "Abrir pasta"
+
+msgid "Remover registro"
+msgstr "Remover registro"
+
+msgid "Excluir arquivo"
+msgstr "Excluir arquivo"
+
+msgid "Limpar historico"
+msgstr "Limpar historico"
+
+msgid "Tarefa concluída"
+msgstr "Tarefa concluída"
+
+msgid "Tarefa falhou"
+msgstr "Tarefa falhou"
+
+msgid "Convertido:"
+msgstr "Convertido:"
+
+msgid "Download concluído:"
+msgstr "Download concluído:"
+
+msgid "Analisado:"
+msgstr "Analisado:"
+
+msgid "Separado:"
+msgstr "Separado:"
+
+msgid "Erro"
+msgstr "Erro"
+
+msgid "Erro ao tocar"
+msgstr "Erro ao tocar"
+
+msgid "Erro ao instalar"
+msgstr "Erro ao instalar"
+
+msgid "Erro ao remover"
+msgstr "Erro ao remover"
+
+msgid "Nenhuma faixa selecionada"
+msgstr "Nenhuma faixa selecionada"
+
+msgid "Por URL"
+msgstr "Por URL"
+
+msgid "Por arquivo"
+msgstr "Por arquivo"
+
+msgid "URL do audio:"
+msgstr "URL do audio:"
+
+msgid "Cole a URL aqui (YouTube, etc.)"
+msgstr "Cole a URL aqui (YouTube, etc.)"
+
+msgid "Colar"
+msgstr "Colar"
+
+msgid "Adicionar arquivos de audio…"
+msgstr "Adicionar arquivos de audio…"
+
+msgid "Escolher pasta de destino…"
+msgstr "Escolher pasta de destino…"
+
+msgid "Converter"
+msgstr "Converter"
+
+msgid "Tarefas"
+msgstr "Tarefas"
+
+msgid "Separar stems"
+msgstr "Separar stems"
+
+msgid "Escolher arquivo…"
+msgstr "Escolher arquivo…"
+
+msgid "Mixer de stems"
+msgstr "Mixer de stems"
+
+msgid "Vocais"
+msgstr "Vocais"
+
+msgid "Bateria"
+msgstr "Bateria"
+
+msgid "Baixo"
+msgstr "Baixo"
+
+msgid "Outros"
+msgstr "Outros"
+
+msgid "Mudo"
+msgstr "Mudo"
+
+msgid "Solo"
+msgstr "Solo"
+
+msgid "volume"
+msgstr "volume"
+
+msgid "tom"
+msgstr "tom"
