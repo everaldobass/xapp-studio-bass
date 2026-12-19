@@ -13,7 +13,7 @@ try:
 except ValueError:
     pass  # ja carregado
 
-from gi.repository import Gtk, Gio, GLib  # noqa: E402
+from gi.repository import Gtk
 
 from ...config.settings import AppSettings
 
@@ -447,6 +447,7 @@ class SettingsView(Gtk.Box):
 
     def _clicar_diagnostico(self, _btn) -> None:
         from ..widgets.dialogs import info
+
         info(self.get_toplevel(), "Diagnóstico", "Diagnóstico completo será exibido aqui.")
 
     def _clicar_instalar_componente(self, nome: str) -> None:
@@ -476,12 +477,27 @@ class SettingsView(Gtk.Box):
 
     def _clicar_restaurar_padroes(self, _btn) -> None:
         for chave in [
-            "window-width", "window-height", "window-maximized", "last-view",
-            "library-dir", "max-parallel-tasks", "notify-on-finish",
-            "download-dir", "analyze-after-download", "copyright-notice-shown",
-            "output-format", "output-preset", "write-tags",
-            "volume", "accurate-seek", "restore-queue",
-            "bpm-octave-fix", "separation-model", "separation-device",
-            "separation-fallback-cpu", "pytorch-index-url", "debug-logging",
+            "window-width",
+            "window-height",
+            "window-maximized",
+            "last-view",
+            "library-dir",
+            "max-parallel-tasks",
+            "notify-on-finish",
+            "download-dir",
+            "analyze-after-download",
+            "copyright-notice-shown",
+            "output-format",
+            "output-preset",
+            "write-tags",
+            "volume",
+            "accurate-seek",
+            "restore-queue",
+            "bpm-octave-fix",
+            "separation-model",
+            "separation-device",
+            "separation-fallback-cpu",
+            "pytorch-index-url",
+            "debug-logging",
         ]:
             self.settings.reset(chave)

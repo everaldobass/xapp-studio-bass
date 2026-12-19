@@ -9,9 +9,9 @@ try:
 except ValueError:
     pass  # ja carregado
 
-from gi.repository import Gtk, Pango  # noqa: E402
+from gi.repository import Gtk, Pango
 
-PangoEllipsize = Pango.EllipsizeMode  # noqa: E402
+PangoEllipsize = Pango.EllipsizeMode
 
 
 class TaskRow(Gtk.Box):
@@ -54,7 +54,9 @@ class TaskRow(Gtk.Box):
         self.pack_start(self.lbl_msg, True, True, 0)
 
         # Botão cancelar
-        self.btn_cancelar = Gtk.Button.new_from_icon_name("window-close-symbolic", Gtk.IconSize.SMALL_TOOLBAR)
+        self.btn_cancelar = Gtk.Button.new_from_icon_name(
+            "window-close-symbolic", Gtk.IconSize.SMALL_TOOLBAR
+        )
         self.btn_cancelar.set_tooltip_text("Cancelar tarefa")
         self.btn_cancelar.connect("clicked", self._clicar_cancelar)
         self.pack_start(self.btn_cancelar, False, False, 0)
@@ -83,4 +85,6 @@ class TaskRow(Gtk.Box):
             self.icone.set_from_icon_name("process-stop-symbolic", Gtk.IconSize.SMALL_TOOLBAR)
             self.btn_cancelar.set_sensitive(False)
         else:
-            self.icone.set_from_icon_name("emblem-synchronizing-symbolic", Gtk.IconSize.SMALL_TOOLBAR)
+            self.icone.set_from_icon_name(
+                "emblem-synchronizing-symbolic", Gtk.IconSize.SMALL_TOOLBAR
+            )

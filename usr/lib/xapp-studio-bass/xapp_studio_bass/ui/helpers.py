@@ -12,7 +12,7 @@ try:
 except ValueError:
     pass  # ja carregado
 
-from gi.repository import Gtk, GdkPixbuf  # noqa: E402
+from gi.repository import Gtk
 
 
 def load_ui(caminho_ui: str) -> Gtk.Builder:

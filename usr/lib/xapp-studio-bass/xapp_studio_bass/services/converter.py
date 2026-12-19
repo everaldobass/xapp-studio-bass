@@ -10,16 +10,15 @@ import json
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
-from ..domain.errors import ConversionError, DependencyMissingError, IntegrityError, StorageError
-from ..infrastructure.files import atomic_write, ensure_free_space, safe_filename, unique_path
+from ..domain.errors import ConversionError, DependencyMissingError, IntegrityError
+from ..infrastructure.files import ensure_free_space, unique_path
 from ..infrastructure.process import run_streaming
 from ..paths import build as build_paths
 
 # Carrega presets de formatos
-from ..paths import build as build_paths
 
 _FORMATS_PATH = None
 
@@ -60,12 +59,18 @@ class ConverterService:
         try:
             resultado = subprocess.run(
                 [
-                    "ffprobe", "-v", "error",
-                    "-show_entries", "format=duration",
-                    "-of", "default=nw=1:nk=1",
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-show_entries",
+                    "format=duration",
+                    "-of",
+                    "default=nw=1:nk=1",
                     caminho,
                 ],
-                capture_output=True, text=True, timeout=30,
+                capture_output=True,
+                text=True,
+                timeout=30,
             )
             if resultado.returncode == 0 and resultado.stdout.strip():
                 return float(resultado.stdout.strip())
@@ -124,13 +129,22 @@ class ConverterService:
         duracao_entrada = self._duracao(origem)
 
         cmd = [
-            "ffmpeg", "-hide_banner", "-nostdin", "-y",
-            "-i", origem,
-            "-vn", "-map_metadata", "0",
-            "-c:a", codec,
-        ] + preset_args + [
-            "-progress", "pipe:1",
-            "-loglevel", "error",
+            "ffmpeg",
+            "-hide_banner",
+            "-nostdin",
+            "-y",
+            "-i",
+            origem,
+            "-vn",
+            "-map_metadata",
+            "0",
+            "-c:a",
+            codec,
+            *preset_args,
+            "-progress",
+            "pipe:1",
+            "-loglevel",
+            "error",
             tmp_saida,
         ]
 
@@ -157,6 +171,7 @@ class ConverterService:
 
         if token and getattr(token, "cancelled", False):
             from ..domain.errors import CancelledError
+
             try:
                 os.unlink(tmp_saida)
             except OSError:
@@ -182,8 +197,8 @@ class ConverterService:
 
         # --- Tags com mutagen (não invalida a conversão se falhar) ---
         try:
-            import mutagen
             from mutagen.easyid3 import EasyID3
+
             audio = EasyID3(str(destino_final))
             audio["title"] = [destino_final.stem]
             audio.save()
@@ -218,7 +233,9 @@ class ConverterService:
         try:
             resultado = subprocess.run(
                 ["ffmpeg", "-v", "error", "-i", saida, "-f", "null", "-"],
-                capture_output=True, text=True, timeout=60,
+                capture_output=True,
+                text=True,
+                timeout=60,
             )
             if resultado.returncode != 0 or resultado.stderr.strip():
                 try:
@@ -241,4 +258,4 @@ class ConverterService:
                 f"Erro ao verificar integridade: {e}",
                 user_message="Não foi possível verificar a integridade do arquivo convertido.",
                 detail=str(e),
-            )
+            ) from e

@@ -11,18 +11,21 @@ SRC = Path(__file__).resolve().parents[3] / "usr" / "lib" / "xapp-studio-bass" /
 UI_DIR = Path(__file__).resolve().parents[3] / "usr" / "share" / "xapp-studio-bass" / "views"
 
 
-@pytest.mark.skipif(os.environ.get("DISPLAY") == "" and "GDK_BACKEND" not in os.environ,
-                    reason="Sem display GTK disponível")
+@pytest.mark.skipif(
+    os.environ.get("DISPLAY") == "" and "GDK_BACKEND" not in os.environ,
+    reason="Sem display GTK disponível",
+)
 def test_carregar_views_sem_erro():
     """As views devem ser instanciadas sem falhar."""
     import sys
+
     sys.path.insert(0, str(SRC))
 
-    from xapp_studio_bass.ui.views.home_view import HomeView
     from xapp_studio_bass.ui.views.converter_view import ConverterView
-    from xapp_studio_bass.ui.views.stems_view import StemsView
+    from xapp_studio_bass.ui.views.home_view import HomeView
     from xapp_studio_bass.ui.views.library_view import LibraryView
     from xapp_studio_bass.ui.views.settings_view import SettingsView
+    from xapp_studio_bass.ui.views.stems_view import StemsView
 
     # Instancia todas as views (sem exibir)
     HomeView()
@@ -32,9 +35,48 @@ def test_carregar_views_sem_erro():
     SettingsView()
 
 
+def test_stems_botao_instalar_chama_backend():
+    """O aviso de Demucs ausente deve oferecer instalacao real, nao um TODO."""
+    import sys
+
+    sys.path.insert(0, str(SRC))
+
+    from xapp_studio_bass.ui.views.stems_view import StemsView
+
+    chamadas: list[str] = []
+    view = StemsView(ao_instalar_componente=chamadas.append)
+
+    view.btn_instalar.clicked()
+
+    assert chamadas == ["separation"]
+    assert not view.btn_instalar.get_sensitive()
+    assert "Instalando" in view.btn_instalar.get_label()
+
+
+def test_stems_aviso_reflete_componente():
+    """show_all() da janela nao pode deixar o aviso visivel com Demucs instalado."""
+    import sys
+
+    sys.path.insert(0, str(SRC))
+
+    from xapp_studio_bass.ui.views.stems_view import StemsView
+
+    view = StemsView()
+
+    view.set_componentes_disponiveis(True)
+    assert not view.infobar.get_visible()
+    assert view.btn_separar.get_sensitive()
+
+    view.set_componentes_disponiveis(False)
+    assert view.infobar.get_visible()
+    assert not view.btn_separar.get_sensitive()
+    assert view.btn_instalar.get_sensitive()
+
+
 def test_player_bar_criacao():
     """PlayerBar deve ser criada sem falhar (mesmo sem display, apenas widget tree)."""
     import sys
+
     sys.path.insert(0, str(SRC))
 
     from xapp_studio_bass.ui.widgets.player_bar import PlayerBar
@@ -62,6 +104,7 @@ def test_player_bar_criacao():
 def test_task_row_criacao():
     """TaskRow deve ser criada e atualizar progresso."""
     import sys
+
     sys.path.insert(0, str(SRC))
 
     from xapp_studio_bass.ui.widgets.task_row import TaskRow
@@ -75,6 +118,7 @@ def test_task_row_criacao():
 def test_mixer_panel_criacao():
     """MixerPanel deve ser criada com 4 canais."""
     import sys
+
     sys.path.insert(0, str(SRC))
 
     from xapp_studio_bass.ui.widgets.mixer_panel import MixerPanel
@@ -89,6 +133,7 @@ def test_mixer_panel_criacao():
 def test_helpers_format_tempo():
     """format_tempo deve formatar corretamente."""
     import sys
+
     sys.path.insert(0, str(SRC))
 
     from xapp_studio_bass.ui.helpers import format_tempo

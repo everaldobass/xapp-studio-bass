@@ -7,12 +7,11 @@ Migracoes numeradas, WAL, foreign_keys=ON, consultas parametrizadas.
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ..domain.models import TaskState
-
+from ..domain.models import Task, TaskState
 
 SCHEMA_VERSION = 1
 
@@ -101,6 +100,7 @@ class Database:
             backup = self.path.with_suffix(f".db.bak-{current}")
             try:
                 import shutil
+
                 shutil.copy2(self.path, backup)
             except Exception:
                 pass
@@ -119,7 +119,9 @@ class Database:
         try:
             self._conn.execute("SELECT 1")
         except Exception:
-            self._conn = sqlite3.connect(str(self.path), check_same_thread=False, isolation_level=None)
+            self._conn = sqlite3.connect(
+                str(self.path), check_same_thread=False, isolation_level=None
+            )
             self._conn.execute("PRAGMA journal_mode=WAL")
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.row_factory = sqlite3.Row
@@ -154,7 +156,7 @@ class Database:
                 "source_url": meta.get("source_url"),
                 "bpm": meta.get("bpm"),
                 "key": meta.get("key"),
-                "created_at": meta.get("created_at", datetime.now(timezone.utc).isoformat()),
+                "created_at": meta.get("created_at", datetime.now(UTC).isoformat()),
                 "last_played_at": meta.get("last_played_at"),
             },
         )
@@ -166,7 +168,9 @@ class Database:
         row = cur.fetchone()
         return dict(row) if row else None
 
-    def list_tracks(self, query: str | None = None, order: str | None = None, limit: int | None = None) -> list[dict[str, Any]]:
+    def list_tracks(
+        self, query: str | None = None, order: str | None = None, limit: int | None = None
+    ) -> list[dict[str, Any]]:
         self._ensure_connection()
         sql = "SELECT * FROM tracks"
         params: list[Any] = []
@@ -187,7 +191,7 @@ class Database:
         if not fields:
             return
         cols = ", ".join(f"{k}=?" for k in fields)
-        values = list(fields.values()) + [track_id]
+        values = [*list(fields.values()), track_id]
         self._conn.execute(f"UPDATE tracks SET {cols} WHERE id=?", values)
 
     def remove_track(self, track_id: int, delete_files: bool = False) -> None:
@@ -199,6 +203,7 @@ class Database:
     def record_task(self, task: Task) -> int:
         self._ensure_connection()
         import json
+
         cur = self._conn.execute(
             """
             INSERT INTO tasks (kind, state, progress, message, params, error,
@@ -226,6 +231,7 @@ class Database:
         if not fields:
             return
         import json
+
         cols = []
         values: list[Any] = []
         for k, v in fields.items():
@@ -240,9 +246,7 @@ class Database:
 
     def list_tasks(self, limit: int = 200) -> list[dict[str, Any]]:
         self._ensure_connection()
-        cur = self._conn.execute(
-            "SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?", (limit,)
-        )
+        cur = self._conn.execute("SELECT * FROM tasks ORDER BY created_at DESC LIMIT ?", (limit,))
         return [dict(r) for r in cur.fetchall()]
 
     def recover_interrupted_tasks(self) -> list[int]:
@@ -253,15 +257,19 @@ class Database:
             (TaskState.RUNNING, TaskState.QUEUED),
         )
         ids = [r["id"] for r in cur.fetchall()]
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         for tid in ids:
-            self.update_task(tid, state=TaskState.FAILED, error="Interrompida ao fechar o aplicativo", finished_at=now)
+            self.update_task(
+                tid,
+                state=TaskState.FAILED,
+                error="Interrompida ao fechar o aplicativo",
+                finished_at=now,
+            )
         return ids
 
     # --- stems --------------------------------------------------------
     def add_stems(self, track_id: int, stems: list[dict[str, Any]]) -> None:
         self._ensure_connection()
-        import json
         for s in stems:
             self._conn.execute(
                 """
@@ -273,7 +281,7 @@ class Database:
                     s.get("kind", ""),
                     s.get("model", ""),
                     s.get("path", ""),
-                    datetime.now(timezone.utc).isoformat(),
+                    datetime.now(UTC).isoformat(),
                 ),
             )
 

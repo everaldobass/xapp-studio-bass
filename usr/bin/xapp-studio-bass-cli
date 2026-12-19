@@ -1,11 +1,31 @@
 #!/usr/bin/python3
-"""Lancador da CLI do XApp Studio Bass."""
+"""Lancador da CLI do XApp Studio Bass.
 
+Em desenvolvimento (executado a partir do repositorio), usa o codigo fonte
+local. Quando instalado via .deb em /usr/bin, usa /usr/lib/xapp-studio-bass.
+"""
+
+import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/usr/lib/xapp-studio-bass")
 
-from xapp_studio_bass.cli import main
+def _diretorio_codigo() -> str:
+    """Retorna o diretorio com o pacote Python a ser usado."""
+    if diretorio := os.environ.get("XAPP_STUDIO_BASS_SRC"):
+        return diretorio
+
+    pai = Path(__file__).resolve().parent.parent  # <repo>/usr  ou  /usr
+    candidato = pai / "lib" / "xapp-studio-bass"
+    if (candidato / "xapp_studio_bass").is_dir():
+        return str(candidato)
+
+    return "/usr/lib/xapp-studio-bass"
+
+
+sys.path.insert(0, _diretorio_codigo())
+
+from xapp_studio_bass.cli import main  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

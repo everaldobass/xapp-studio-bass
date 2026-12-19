@@ -11,9 +11,8 @@ import json
 import os
 import subprocess
 from pathlib import Path
-from typing import Callable
 
-from ..domain.errors import AnalysisError, CancelledError, DependencyMissingError
+from ..domain.errors import AnalysisError, DependencyMissingError
 from ..domain.models import AnalysisResult, Track
 from ..infrastructure.database import Database
 from ..infrastructure.files import atomic_write
@@ -27,8 +26,9 @@ ANALYZER_VERSION = "1"
 class AnalysisService:
     """Cliente de analise BPM/tonalidade via worker em subprocesso."""
 
-    def __init__(self, paths=None, cache_path: Path | None = None,
-                 database: Database | None = None) -> None:
+    def __init__(
+        self, paths=None, cache_path: Path | None = None, database: Database | None = None
+    ) -> None:
         self.paths = paths or build_paths()
         self.paths.ensure_directories()
         self.cache_path = cache_path or (self.paths.CACHE_DIR / CACHE_DIR_NAME / "analises.json")
@@ -105,7 +105,9 @@ class AnalysisService:
         try:
             resultado = subprocess.run(
                 [str(venv_python), "-c", "import librosa; print(librosa.__version__)"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             return resultado.returncode == 0
         except Exception:
@@ -141,13 +143,10 @@ class AnalysisService:
         venv_python = self.paths.venv_python()
         worker_mod = "xapp_studio_bass.workers.analysis_worker"
 
-        # PYTHONPATH aponta para o diretorio do modulo (desenvolvimento ou instalado)
-        pythonpath = str(self.paths.DATA_HOME.parent / "lib" / "xapp-studio-bass")
-        if not Path(pythonpath).exists():
-            # Desenvolvimento: usa o repositorio
-            pythonpath = str(self.paths.DATA_HOME.parents[3] / "usr" / "lib" / "xapp-studio-bass")
+        # PYTHONPATH aponta para o diretorio que CONTEM o pacote, tanto no
+        # checkout quanto na instalacao via .deb (Paths.MODULE_DIR).
         env = os.environ.copy()
-        env["PYTHONPATH"] = pythonpath + os.pathsep + env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = self.paths.pythonpath() + os.pathsep + env.get("PYTHONPATH", "")
 
         cmd = [str(venv_python), "-m", worker_mod, track.path]
 
@@ -178,6 +177,7 @@ class AnalysisService:
 
         if token.cancelled:
             from ..domain.errors import CancelledError
+
             raise CancelledError("Analise cancelada pelo usuario")
 
         if rc != 0 or resultado_final is None:

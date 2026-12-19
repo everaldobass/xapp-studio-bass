@@ -9,9 +9,9 @@ import gi
 
 gi.require_version("Gtk", "3.0")
 
-from gi.repository import Gtk, Gdk  # noqa: E402
+from gi.repository import Gtk, Gdk
 
-from ..widgets.dialogs import confirm, error, info
+from ..widgets.dialogs import confirm, info
 
 
 class LibraryView(Gtk.Box):
@@ -23,6 +23,8 @@ class LibraryView(Gtk.Box):
         self.set_vexpand(True)
 
         self.ao_tocar = callbacks.get("ao_tocar")
+        self.ao_adicionar_arquivo = callbacks.get("ao_adicionar_arquivo")
+        self.ao_separar = callbacks.get("ao_separar")
         self.ao_abrir_pasta = callbacks.get("ao_abrir_pasta")
         self.ao_remover_registro = callbacks.get("ao_remover_registro")
         self.ao_excluir_arquivos = callbacks.get("ao_excluir_arquivos")
@@ -80,6 +82,10 @@ class LibraryView(Gtk.Box):
         # --- Botoes de acao (abaixo das tabelas) ---
         botoes = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
         botoes.set_border_width(6)
+
+        self.btn_adicionar = Gtk.Button(label="Adicionar arquivo…")
+        self.btn_adicionar.connect("clicked", self._clicar_adicionar_arquivo)
+        botoes.pack_start(self.btn_adicionar, False, False, 0)
 
         self.btn_tocar = Gtk.Button(label="Tocar")
         self.btn_tocar.set_sensitive(False)
@@ -186,8 +192,12 @@ class LibraryView(Gtk.Box):
         return False
 
     def _clicar_separar(self) -> None:
-        """Placeholder - navegacao para tela de separacao."""
-        pass  # Implementado pela janela principal via navegar_para
+        if self._selecao_atual and self.ao_separar:
+            self.ao_separar(self._selecao_atual["path"])
+
+    def _clicar_adicionar_arquivo(self, _btn=None) -> None:
+        if self.ao_adicionar_arquivo:
+            self.ao_adicionar_arquivo()
 
     # ------------------------------------------------------------------
     # Selecoes
@@ -249,7 +259,7 @@ class LibraryView(Gtk.Box):
         for col in self.tree_faixas.get_columns():
             self.tree_faixas.remove_column(col)
 
-        for i, (titulo, chave, col_idx) in enumerate(colunas):
+        for _i, (titulo, chave, col_idx) in enumerate(colunas):
             renderer = Gtk.CellRendererText()
             coluna = Gtk.TreeViewColumn(titulo, renderer, text=col_idx)
             coluna.set_sort_column_id(col_idx)
@@ -264,16 +274,18 @@ class LibraryView(Gtk.Box):
             duracao_str = self._formatar_duracao(duracao) if duracao else ""
             bpm = m.get("bpm")
             bpm_str = f"{bpm:.0f}" if bpm else ""
-            modelo.append([
-                m.get("title", ""),
-                m.get("artist", "") or "",
-                duracao_str,
-                m.get("format", "") or "",
-                bpm_str,
-                m.get("key", "") or "",
-                m.get("id", 0),
-                m.get("path", ""),
-            ])
+            modelo.append(
+                [
+                    m.get("title", ""),
+                    m.get("artist", "") or "",
+                    duracao_str,
+                    m.get("format", "") or "",
+                    bpm_str,
+                    m.get("key", "") or "",
+                    m.get("id", 0),
+                    m.get("path", ""),
+                ]
+            )
 
         tem = len(musicas) > 0
         self.lbl_vazio.set_visible(not tem)
@@ -343,6 +355,7 @@ class LibraryView(Gtk.Box):
     def _clicar_abrir_pasta(self, _btn=None) -> None:
         if self._selecao_atual and self.ao_abrir_pasta:
             import os
+
             pasta = os.path.dirname(self._selecao_atual["path"])
             self.ao_abrir_pasta(pasta)
 
@@ -351,7 +364,7 @@ class LibraryView(Gtk.Box):
             return
         track_id = self._selecao_atual["id"]
         titulo = self._selecao_atual["title"]
-        if confirm(self, "Remover registro", f"Remover \"{titulo}\" da biblioteca?"):
+        if confirm(self, "Remover registro", f'Remover "{titulo}" da biblioteca?'):
             if self.ao_remover_registro:
                 self.ao_remover_registro(track_id)
 
@@ -360,15 +373,21 @@ class LibraryView(Gtk.Box):
             return
         track_id = self._selecao_atual["id"]
         titulo = self._selecao_atual["title"]
-        caminho = self._selecao_atual["path"]
-        if confirm(self, "Excluir arquivo",
-                   f'O arquivo "{titulo}" sera apagado do disco. '
-                   'Esta acao nao pode ser desfeita.'):
+        self._selecao_atual["path"]
+        if confirm(
+            self,
+            "Excluir arquivo",
+            f'O arquivo "{titulo}" sera apagado do disco. Esta acao nao pode ser desfeita.',
+        ):
             if self.ao_excluir_arquivos:
                 self.ao_excluir_arquivos(track_id)
 
     def _clicar_limpar_historico(self, _btn=None) -> None:
-        if confirm(self, "Limpar historico",
-                   "Todas as tarefas concluidas serao removidas. Continuar?"):
-            info(self, "Limpar historico",
-                 "Limpeza de historico sera implementada na proxima versao.")
+        if confirm(
+            self, "Limpar historico", "Todas as tarefas concluidas serao removidas. Continuar?"
+        ):
+            info(
+                self,
+                "Limpar historico",
+                "Limpeza de historico sera implementada na proxima versao.",
+            )

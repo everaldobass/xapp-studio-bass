@@ -5,8 +5,6 @@ Placeholder Fase 7.
 
 from __future__ import annotations
 
-from ..domain.errors import StudioConvertError
-
 
 class MixerService:
     def __init__(self) -> None:

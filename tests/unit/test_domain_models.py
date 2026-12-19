@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from xapp_studio_bass.domain.models import Track, Stem, AnalysisResult, Task, TaskState
+from xapp_studio_bass.domain.models import AnalysisResult, Stem, TaskState, Track
 
 
 def test_track_defaults():

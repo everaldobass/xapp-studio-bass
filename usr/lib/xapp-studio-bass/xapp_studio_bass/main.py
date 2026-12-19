@@ -9,14 +9,15 @@ from __future__ import annotations
 import gettext
 import logging
 import signal
-import sys
+from pathlib import Path
 
 import gi
 
 gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
 gi.require_version("XApp", "1.0")
 
-from gi.repository import GLib, Gio, Gtk, XApp  # noqa: E402
+from gi.repository import Gdk, GLib, Gio, Gtk
 
 from . import __version__
 from .paths import build as build_paths
@@ -70,6 +71,25 @@ class XAppStudioBassApplication(Gtk.Application):
     def do_startup(self) -> None:
         Gtk.Application.do_startup(self)
         GLib.set_prgname("xapp-studio-bass")
+        self._load_css()
+
+    def _load_css(self) -> None:
+        """Aplica o CSS da aplicação (layout do player/mixer/sidebar)."""
+        try:
+            arquivo = self.caminhos.DATA_DIR / "xapp-studio-bass.css"
+            if not arquivo.is_file():
+                _logger.debug("CSS não encontrado: %s", arquivo)
+                return
+            provider = Gtk.CssProvider()
+            provider.load_from_path(str(arquivo))
+            screen = Gdk.Screen.get_default()
+            if screen is None:  # pragma: no cover - sem display
+                return
+            Gtk.StyleContext.add_provider_for_screen(
+                screen, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
+            )
+        except Exception:  # pragma: no cover - falha no CSS não bloqueia o app
+            _logger.debug("Não foi possível carregar o CSS", exc_info=True)
 
     def _ensure_backend(self) -> object:
         if self.backend is None:
@@ -88,6 +108,10 @@ class XAppStudioBassApplication(Gtk.Application):
         win.present()
         self._window = win
 
+        # Instalacao automatica na primeira execucao, como usuario normal:
+        # cria o venv e instala yt-dlp/librosa/torch CPU/demucs em background.
+        self._ensure_backend().auto_install_components()
+
     def do_command_line(self, command_line: Gio.ApplicationCommandLine) -> int:
         """Trata argumentos de linha de comando (incluindo %F do .desktop)."""
         argv = command_line.get_arguments()[1:] if command_line else []
@@ -102,6 +126,10 @@ class XAppStudioBassApplication(Gtk.Application):
             self._window = win
         else:
             win.present()
+
+        # do_command_line tem precedencia sobre do_activate quando o app eh
+        # aberto pelo .desktop/lancador; garante a instalacao automatica.
+        backend.auto_install_components()
         return 0
 
     # ------------------------------------------------------------------
@@ -171,12 +199,30 @@ class XAppStudioBassApplication(Gtk.Application):
         """Processa arquivos recebidos por linha de comando ou Nemo."""
         if not argv:
             return
-        # Arquivos sem acao: adicionados à biblioteca e à fila.
-        # Em desenvolvimento, sys.path aponta para <repo>/usr/lib/xapp-studio-bass.
+        # Arquivos recebidos pelo .desktop/Nemo são importados para a biblioteca.
+        caminhos: list[str] = []
         for arquivo in argv:
-            caminho = GLib.filename_from_uri(arquivo) if arquivo.startswith("file://") else arquivo
-            _logger.info("Arquivo recebido pela linha de comando: %s", caminho)
-        # TODO: encaminhar para backend_service quando a camada de servicos estiver pronta.
+            try:
+                if arquivo.startswith("file://"):
+                    resultado = GLib.filename_from_uri(arquivo)
+                    caminho = resultado[0] if isinstance(resultado, tuple) else resultado
+                else:
+                    caminho = arquivo
+            except Exception:
+                continue
+            if Path(caminho).is_file():
+                caminhos.append(str(caminho))
+                _logger.info("Arquivo recebido pela linha de comando: %s", caminho)
+
+        if not caminhos:
+            return
+        try:
+            backend = self._ensure_backend()
+            backend.import_local_files(caminhos)
+            if self._window is not None:
+                self._window.tela_biblioteca.mostrar_musicas(backend.list_tracks())
+        except Exception:  # pragma: no cover
+            _logger.exception("Falha ao importar arquivos da linha de comando")
 
     # ------------------------------------------------------------------
     # Utilitarios

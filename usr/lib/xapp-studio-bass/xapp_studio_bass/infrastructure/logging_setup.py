@@ -29,9 +29,7 @@ def setup_logging(log_dir: Path, debug: bool = False) -> None:
         log_file, maxBytes=1_000_000, backupCount=5, encoding="utf-8"
     )
     file_handler.setLevel(logging.DEBUG)
-    file_formatter = logging.Formatter(
-        "%(asctime)s %(levelname)s %(name)s: %(message)s"
-    )
+    file_formatter = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     file_handler.setFormatter(file_formatter)
     logger.addHandler(file_handler)
 

@@ -28,5 +28,13 @@ def test_ui_nao_importa_infrastructure_nem_services():
     ui_dir = SRC / "ui"
     for py in ui_dir.rglob("*.py"):
         mods = _imports(py)
-        proibidos = [m for m in mods if m and (m.startswith("xapp_studio_bass.infrastructure") or m.startswith("xapp_studio_bass.services"))]
+        proibidos = [
+            m
+            for m in mods
+            if m
+            and (
+                m.startswith("xapp_studio_bass.infrastructure")
+                or m.startswith("xapp_studio_bass.services")
+            )
+        ]
         assert not proibidos, f"{py} importa camadas proibidas: {proibidos}"

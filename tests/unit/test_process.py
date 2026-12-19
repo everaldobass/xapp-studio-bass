@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import time
 import threading
+import time
 
-from xapp_studio_bass.infrastructure.process import run_streaming
 from xapp_studio_bass.application.cancellation import CancellationToken
+from xapp_studio_bass.infrastructure.process import run_streaming
 
 
 def test_run_streaming_sucesso():
@@ -29,7 +29,9 @@ def test_run_streaming_cancelamento():
     t.start()
 
     inicio = time.time()
-    rc = run_streaming(["python3", "-c", "import time; time.sleep(10)"], on_line=linhas.append, token=token)
+    rc = run_streaming(
+        ["python3", "-c", "import time; time.sleep(10)"], on_line=linhas.append, token=token
+    )
     duracao = time.time() - inicio
 
     # Deve terminar rapidamente (cancelado), nao apos 10s

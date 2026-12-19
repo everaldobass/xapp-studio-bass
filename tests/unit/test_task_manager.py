@@ -42,3 +42,19 @@ def test_max_parallel_respeitado(tmp_path):
     tm.submit("download", {"url": "http://b"})
     assert len(tm._running) <= 1
     db.close()
+
+
+def test_run_inline_nao_inicia_thread_duplicada(tmp_path):
+    """CLI deve executar a tarefa uma unica vez, sem thread daemon."""
+    db = Database(tmp_path / "test.db")
+    bus = EventBus()
+    tm = TaskManager(db, bus)
+    executado = []
+    tm.registrar_executor("install", lambda *_: executado.append(1))
+
+    tarefa = tm.run_inline("install", {"component": "ytdlp"})
+
+    assert executado == [1]
+    assert len(tm._running) == 0
+    assert tarefa["state"] == "succeeded"
+    db.close()

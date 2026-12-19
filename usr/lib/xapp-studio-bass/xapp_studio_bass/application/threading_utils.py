@@ -7,7 +7,7 @@ on_main_loop: envolve callback com GLib.idle_add.
 from __future__ import annotations
 
 import threading
-from typing import Callable
+from collections.abc import Callable
 
 try:
     from gi.repository import GLib

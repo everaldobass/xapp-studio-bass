@@ -10,9 +10,11 @@ import re
 import tempfile
 from pathlib import Path
 
-
 _RESERVED_NAMES = {
-    "CON", "PRN", "AUX", "NUL",
+    "CON",
+    "PRN",
+    "AUX",
+    "NUL",
     *(f"COM{i}" for i in range(1, 10)),
     *(f"LPT{i}" for i in range(1, 10)),
 }
@@ -21,7 +23,7 @@ _RESERVED_NAMES = {
 def safe_filename(name: str, max_bytes: int = 150) -> str:
     """Sanitiza um nome de arquivo: remove caracteres invalidos e limita tamanho."""
     # Remove caracteres de controle e separadores de caminho
-    name = re.sub(r'[\x00-\x1f\x7f]', "", name)
+    name = re.sub(r"[\x00-\x1f\x7f]", "", name)
     name = name.replace("/", "_").replace("\\", "_")
     name = re.sub(r'[:*?"<>|]', "_", name)
     name = name.strip().strip(".")

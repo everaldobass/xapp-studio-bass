@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from xapp_studio_bass.domain.errors import (
-    StudioConvertError,
+    CancelledError,
     DependencyMissingError,
+    DeviceError,
     DownloadForbiddenError,
     IntegrityError,
-    DeviceError,
-    CancelledError,
+    StudioConvertError,
 )
 
 

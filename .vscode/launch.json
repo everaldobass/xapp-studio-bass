@@ -1,0 +1,84 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "XApp Studio Bass - GUI",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/usr/bin/xapp-studio-bass",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/usr/lib/xapp-studio-bass",
+                "STUDIO_BASS_DATA_DIR": "${workspaceFolder}/usr/share/xapp-studio-bass"
+            },
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
+        },
+        {
+            "name": "XApp Studio Bass - CLI doctor",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/usr/bin/xapp-studio-bass-cli",
+            "args": [
+                "doctor"
+            ],
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/usr/lib/xapp-studio-bass"
+            },
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
+        },
+        {
+            "name": "XApp Studio Bass - CLI library list",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/usr/bin/xapp-studio-bass-cli",
+            "args": [
+                "library",
+                "list"
+            ],
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/usr/lib/xapp-studio-bass"
+            },
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
+        },
+        {
+            "name": "XApp Studio Bass - CLI convert",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/usr/bin/xapp-studio-bass-cli",
+            "args": [
+                "convert",
+                "/tmp/teste_entrada.wav",
+                "-f",
+                "mp3"
+            ],
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/usr/lib/xapp-studio-bass"
+            },
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
+        },
+        {
+            "name": "Python Tests (pytest)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/.venv/bin/python",
+            "args": [
+                "-m",
+                "pytest",
+                "-q"
+            ],
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}/usr/lib/xapp-studio-bass"
+            },
+            "cwd": "${workspaceFolder}",
+            "justMyCode": false
+        }
+    ]
+}

@@ -10,11 +10,14 @@ extend-exclude = ["docs", "debian"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "RUF"]
-ignore = ["UP042"]
+ignore = ["UP042", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
+# Testes: assert False é idiomático para falhar explicitamente; variáveis
+# auxiliares e linhas longas em asserções são aceitáveis.
+"tests/**/*.py" = ["B011", "F841", "E501", "UP031"]
 # gi.require_version() precisa ser executado ANTES de from gi.repository import ...
-"usr/lib/xapp-studio-bass/xapp_studio_bass/main.py" = ["E402", "I001"]
+"usr/lib/xapp-studio-bass/xapp_studio_bass/main.py" = ["E402", "I001", "F821"]
 "usr/lib/xapp-studio-bass/xapp_studio_bass/window.py" = ["E402", "I001"]
 "usr/lib/xapp-studio-bass/xapp_studio_bass/ui/views/*.py" = ["E402", "I001"]
 "usr/lib/xapp-studio-bass/xapp_studio_bass/ui/widgets/*.py" = ["E402", "I001"]

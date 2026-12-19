@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from pathlib import Path
 from unittest.mock import MagicMock
 
 from xapp_studio_bass.domain.errors import DependencyMissingError, DeviceError
@@ -49,6 +48,7 @@ def test_separacao_sem_demucs_levanta_erro(tmp_path):
     token.cancelled = False
 
     progress_chamadas = []
+
     def progress(pct, msg):
         progress_chamadas.append((pct, msg))
 
@@ -77,6 +77,7 @@ def test_dispositivo_gpu_sem_cuda_levanta_erro(tmp_path, monkeypatch):
     token.cancelled = False
 
     progress_chamadas = []
+
     def progress(pct, msg):
         progress_chamadas.append((pct, msg))
 

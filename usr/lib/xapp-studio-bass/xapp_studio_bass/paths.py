@@ -65,22 +65,34 @@ class Paths:
         self.UI_DIR = self.DATA_DIR / "views"
 
         self.CONFIG_DIR = (
-            Path(config_dir) if config_dir else Path(_xdg("config") or "~/.config") / "xapp-studio-bass"
+            Path(config_dir)
+            if config_dir
+            else Path(_xdg("config") or "~/.config") / "xapp-studio-bass"
         )
         self.DATA_HOME = (
-            Path(data_home) if data_home else Path(_xdg("data") or "~/.local/share") / "xapp-studio-bass"
+            Path(data_home)
+            if data_home
+            else Path(_xdg("data") or "~/.local/share") / "xapp-studio-bass"
         )
         self.CACHE_DIR = (
             Path(cache_dir) if cache_dir else Path(_xdg("cache") or "~/.cache") / "xapp-studio-bass"
         )
         self.STATE_DIR = (
-            Path(state_dir) if state_dir else Path(_xdg("state") or "~/.local/state") / "xapp-studio-bass"
+            Path(state_dir)
+            if state_dir
+            else Path(_xdg("state") or "~/.local/state") / "xapp-studio-bass"
         )
         music_default = _xdg("music") or os.path.expanduser("~/Música")
-        self.MUSIC_DIR = (
-            Path(music_dir) if music_dir else Path(music_default) / "XAppStudioBass"
-        )
+        self.MUSIC_DIR = Path(music_dir) if music_dir else Path(music_default) / "XAppStudioBass"
         self.VENV_DIR = self.DATA_HOME / "venv"
+
+        # Diretorio que CONTEM o pacote xapp_studio_bass. Funciona tanto no
+        # checkout (<repo>/usr/lib/xapp-studio-bass) quanto instalado
+        # (/usr/lib/xapp-studio-bass). Usado como PYTHONPATH dos workers.
+        self.MODULE_DIR = Path(__file__).resolve().parent.parent
+
+        # Marcador da instalacao automatica dos componentes na primeira execucao.
+        self.SETUP_MARKER = self.CONFIG_DIR / "auto-setup.done"
 
         self.database_path = self.DATA_HOME / "xapp-studio-bass.db"
         self.log_dir = self.STATE_DIR / "logs"
@@ -90,6 +102,9 @@ class Paths:
         for d in (
             self.DATA_HOME,
             self.CACHE_DIR,
+            # _executar_download() cria um TemporaryDirectory aqui; sem ele
+            # o download falha antes de chamar o yt-dlp.
+            self.CACHE_DIR / "tmp",
             self.STATE_DIR,
             self.MUSIC_DIR,
             self.log_dir,
@@ -101,6 +116,10 @@ class Paths:
 
     def venv_python(self) -> Path:
         return self.VENV_DIR / "bin" / "python"
+
+    def pythonpath(self) -> str:
+        """Retorna o PYTHONPATH correto para os workers do venv."""
+        return str(self.MODULE_DIR)
 
     def __repr__(self) -> str:  # pragma: no cover - apenas debug
         return (

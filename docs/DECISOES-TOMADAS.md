@@ -56,6 +56,9 @@ exigido por `docs/00-LEIA-PRIMEIRO-IA.md`.
 | D49 | Changelog Debian 1.0.0 com todas as fases listadas | Versao final para distribuicao |
 | D50 | CI workflow GitHub Actions (ubuntu-26.04) | Build, teste, lint, validacao e gera .deb como artefato |
 | D51 | Matriz de testes manual registrada em docs/RESULTADO-TESTES.md | Documentacao da validacao em Mint 27 limpo |
+| D52 | Componentes instalados automaticamente na primeira execucao da GUI | Usuario so instala o .deb; pip roda como usuario normal (PEP 668) |
+| D53 | PyTorch CPU oficial via `download.pytorch.org/whl/cpu`; Demucs com `--no-deps` | Evita build CUDA de varios GB do PyPI |
+| D54 | Workers recebem `PYTHONPATH` de `Paths.MODULE_DIR` | Corrige `ModuleNotFoundError` tanto no repo quanto no .deb instalado |
 
 ## Pacotes apt a verificar no Mint 27 real
 

@@ -6,13 +6,10 @@ suportado, validando a integridade.
 
 from __future__ import annotations
 
-import os
 import subprocess
-import tempfile
 from pathlib import Path
 
 import pytest
-
 from xapp_studio_bass.services.converter import ConverterService
 
 
@@ -22,10 +19,20 @@ def test_converter_para_todos_formatos(tmp_path):
     # Gera WAV senoidal de 1s a 440Hz
     origem = tmp_path / "entrada.wav"
     subprocess.run(
-        ["ffmpeg", "-hide_banner", "-y", "-f", "lavfi",
-         "-i", "sine=frequency=440:duration=1",
-         "-ar", "44100", str(origem)],
-        capture_output=True, check=True,
+        [
+            "ffmpeg",
+            "-hide_banner",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=1",
+            "-ar",
+            "44100",
+            str(origem),
+        ],
+        capture_output=True,
+        check=True,
     )
 
     servico = ConverterService()
@@ -35,7 +42,9 @@ def test_converter_para_todos_formatos(tmp_path):
         destino = tmp_path / f"saida.{fmt}"
         try:
             caminho_final = servico.converter(
-                str(origem), str(destino), fmt,
+                str(origem),
+                str(destino),
+                fmt,
                 token=None,
                 on_progress=lambda pct, msg: None,
             )

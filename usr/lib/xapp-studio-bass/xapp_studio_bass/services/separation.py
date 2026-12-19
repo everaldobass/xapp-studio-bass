@@ -9,20 +9,18 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from ..domain.errors import (
-    AnalysisError,
     CancelledError,
     DependencyMissingError,
     DeviceError,
     SeparationError,
-    StorageError,
 )
 from ..domain.models import Stem, Track
 from ..infrastructure.database import Database
-from ..infrastructure.files import atomic_write, ensure_free_space, safe_filename
+from ..infrastructure.files import ensure_free_space, safe_filename
 from ..infrastructure.process import run_streaming
 from ..paths import build as build_paths
 
@@ -49,11 +47,19 @@ class SeparationService:
         try:
             resultado = subprocess.run(
                 [str(venv_python), "-c", "import demucs; print(demucs.__version__)"],
-                capture_output=True, text=True, timeout=10,
+                capture_output=True,
+                text=True,
+                timeout=10,
             )
             return resultado.returncode == 0
         except Exception:
             return False
+
+    def _ambiente_worker(self) -> dict:
+        """Ambiente do subprocesso com PYTHONPATH correto (repo ou /usr/lib)."""
+        env = os.environ.copy()
+        env["PYTHONPATH"] = self.paths.pythonpath() + os.pathsep + env.get("PYTHONPATH", "")
+        return env
 
     def detect_devices(self) -> list[dict]:
         """Retorna dispositivos disponiveis via worker --probe."""
@@ -62,11 +68,9 @@ class SeparationService:
             return [{"id": "cpu", "nome": "CPU", "disponivel": True}]
 
         cmd = [str(venv_python), "-m", "xapp_studio_bass.workers.separation_worker", "--probe"]
-        env = os.environ.copy()
-        pythonpath = str(self.paths.DATA_HOME.parents[3] / "usr" / "lib" / "xapp-studio-bass")
-        env["PYTHONPATH"] = pythonpath + os.pathsep + env.get("PYTHONPATH", "")
-
-        resultado = subprocess.run(cmd, capture_output=True, text=True, timeout=30, env=env)
+        resultado = subprocess.run(
+            cmd, capture_output=True, text=True, timeout=30, env=self._ambiente_worker()
+        )
         if resultado.returncode != 0:
             return [{"id": "cpu", "nome": "CPU", "disponivel": True}]
 
@@ -77,12 +81,14 @@ class SeparationService:
 
         dispositivos = [{"id": "cpu", "nome": "CPU", "disponivel": True}]
         if dado.get("cuda"):
-            dispositivos.append({
-                "id": "cuda",
-                "nome": dado.get("device_name", "GPU"),
-                "disponivel": True,
-                "vram_gb": dado.get("vram_gb", 0),
-            })
+            dispositivos.append(
+                {
+                    "id": "cuda",
+                    "nome": dado.get("device_name", "GPU"),
+                    "disponivel": True,
+                    "vram_gb": dado.get("vram_gb", 0),
+                }
+            )
         return dispositivos
 
     # ------------------------------------------------------------------
@@ -106,16 +112,22 @@ class SeparationService:
                 message="O Demucs nao esta instalado.",
             )
 
-        # Valida dispositivo
-        if device == "gpu":
+        # A UI usa auto/cpu/gpu; o Demucs espera cpu/cuda. Normaliza aqui.
+        if device in ("auto", "gpu"):
             dispositivos = self.detect_devices()
             gpu_disponivel = any(d["id"] == "cuda" and d["disponivel"] for d in dispositivos)
-            if not gpu_disponivel:
+            if gpu_disponivel:
+                device = "cuda"
+            elif device == "gpu":
                 raise DeviceError(
                     "GPU nao disponivel para separacao.",
                     user_message="GPU nao encontrada ou nao disponível para separacao.",
                     detail="Use CPU ou instale drivers CUDA.",
                 )
+            else:
+                device = "cpu"
+        elif device not in ("cpu", "cuda"):
+            device = "cpu"
 
         # Espaco em disco (8x tamanho estimado do WAV)
         tamanho_estimado = os.path.getsize(track.path) if os.path.exists(track.path) else 0
@@ -130,16 +142,20 @@ class SeparationService:
         venv_python = self.paths.venv_python()
         worker_mod = "xapp_studio_bass.workers.separation_worker"
 
-        pythonpath = str(self.paths.DATA_HOME.parents[3] / "usr" / "lib" / "xapp-studio-bass")
-        env = os.environ.copy()
-        env["PYTHONPATH"] = pythonpath + os.pathsep + env.get("PYTHONPATH", "")
+        env = self._ambiente_worker()
 
         cmd = [
-            str(venv_python), "-m", worker_mod,
-            "--input", track.path,
-            "--model", model,
-            "--device", device,
-            "--out", str(out_dir),
+            str(venv_python),
+            "-m",
+            worker_mod,
+            "--input",
+            track.path,
+            "--model",
+            model,
+            "--device",
+            device,
+            "--out",
+            str(out_dir),
         ]
 
         stems_result: list[dict] | None = None
@@ -221,10 +237,13 @@ class SeparationService:
                     model=model,
                 )
                 stems_para_banco.append(stem)
-            self._db.add_stems(track.id, [
-                {"kind": s.kind, "model": s.model, "path": s.path, "created_at": s.created_at}
-                for s in stems_para_banco
-            ])
+            self._db.add_stems(
+                track.id,
+                [
+                    {"kind": s.kind, "model": s.model, "path": s.path, "created_at": s.created_at}
+                    for s in stems_para_banco
+                ],
+            )
             stems_salvos = stems_para_banco
 
         progress(100.0, "Separacao concluída")
@@ -236,13 +255,24 @@ class SeparationService:
     def _duracao(self, caminho: str) -> float:
         """Retorna duracao do arquivo em segundos via ffprobe."""
         import shutil
+
         if not shutil.which("ffprobe"):
             return 0.0
         try:
             resultado = subprocess.run(
-                ["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                 "-of", "default=nw=1:nk=1", caminho],
-                capture_output=True, text=True, timeout=30,
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-show_entries",
+                    "format=duration",
+                    "-of",
+                    "default=nw=1:nk=1",
+                    caminho,
+                ],
+                capture_output=True,
+                text=True,
+                timeout=30,
             )
             if resultado.returncode == 0 and resultado.stdout.strip():
                 return float(resultado.stdout.strip())

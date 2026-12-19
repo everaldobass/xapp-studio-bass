@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -18,7 +18,7 @@ class Track:
     source_url: str | None = None
     bpm: float | None = None
     key: str | None = None
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     last_played_at: str | None = None
 
 
@@ -29,7 +29,7 @@ class Stem:
     kind: str = ""  # vocals | drums | bass | other
     path: str = ""
     model: str = ""
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 @dataclass(frozen=True)
@@ -53,7 +53,7 @@ class Task:
     error: str | None = None
     error_detail: str | None = None
     track_id: int | None = None
-    created_at: str = field(default_factory=lambda: datetime.now(timezone.utc).isoformat())
+    created_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
     started_at: str | None = None
     finished_at: str | None = None
     output_paths: list[str] = field(default_factory=list)

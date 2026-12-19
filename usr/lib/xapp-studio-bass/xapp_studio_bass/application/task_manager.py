@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import json
 import sys
-import traceback
 import threading
-from datetime import datetime, timezone
-from typing import Callable
+import traceback
+from collections.abc import Callable
+from datetime import UTC, datetime
 
 from ..domain.errors import CancelledError
 from ..domain.models import Task, TaskState
@@ -27,7 +27,9 @@ class ProgressReporter:
         self._task_id = task_id
 
     def update(self, progress: float, message: str = "") -> None:
-        self._bus.publish("task.progress", task_id=self._task_id, progress=progress, message=message)
+        self._bus.publish(
+            "task.progress", task_id=self._task_id, progress=progress, message=message
+        )
 
 
 class TaskManager:
@@ -52,13 +54,14 @@ class TaskManager:
     # ------------------------------------------------------------------
     # Submissao
     # ------------------------------------------------------------------
-    def submit(self, kind: str, params: dict) -> Task:
-        now = datetime.now(timezone.utc).isoformat()
+    def submit(self, kind: str, params: dict, *, inline: bool = False) -> Task:
+        now = datetime.now(UTC).isoformat()
         task = Task(kind=kind, state=TaskState.QUEUED, params=params, created_at=now)
         task_id = self._db.record_task(task)
         object.__setattr__(task, "id", task_id)  # Task e frozen
         self._bus.publish("task.created", task_id=task_id, kind=kind)
-        self._maybe_start_next()
+        if not inline:
+            self._maybe_start_next()
         return task
 
     # ------------------------------------------------------------------
@@ -87,13 +90,20 @@ class TaskManager:
     def _start_task(self, task_id: int, kind: str, params: dict) -> None:
         token = CancellationToken()
         self._tokens[task_id] = token
-        self._db.update_task(task_id, state=TaskState.RUNNING, started_at=datetime.now(timezone.utc).isoformat())
+        self._db.update_task(
+            task_id, state=TaskState.RUNNING, started_at=datetime.now(UTC).isoformat()
+        )
         self._bus.publish("task.progress", task_id=task_id, progress=0.0, message="Iniciando...")
 
         if kind == "separate":
             self._separation_running = True
 
-        thread = threading.Thread(target=self._run_task, args=(task_id, kind, params, token), daemon=True)
+        thread = threading.Thread(
+            target=self._run_task, args=(task_id, kind, params, token), daemon=True
+        )
+        # Registra antes de iniciar: _maybe_start_next() usa _running para
+        # respeitar max_parallel e nao disparar a mesma tarefa duas vezes.
+        self._running[task_id] = thread
         thread.start()
 
     def _run_task(self, task_id: int, kind: str, params: dict, token: CancellationToken) -> None:
@@ -105,6 +115,7 @@ class TaskManager:
             if executor is None:
                 # Executor default (placeholder para tarefas nao implementadas)
                 import time
+
                 for i in range(1, 11):
                     token.raise_if_cancelled()
                     time.sleep(0.1)
@@ -130,7 +141,7 @@ class TaskManager:
             self._maybe_start_next()
 
     def _finalizar(self, task_id: int, state: str, **kwargs) -> None:
-        now = datetime.now(timezone.utc).isoformat()
+        now = datetime.now(UTC).isoformat()
         fields = {"state": state, "finished_at": now}
         fields.update(kwargs)
         self._db.update_task(task_id, **fields)
@@ -167,15 +178,20 @@ class TaskManager:
         Usado pelo CLI (sem GLib main loop). O executor roda diretamente
         e reporta progresso via EventBus (despacho direto).
         """
-        tarefa = self.submit(kind, params)
-        token = self._tokens.get(tarefa.id)
+        # inline=True evita que submit() inicie também uma thread daemon:
+        # isso executaria a tarefa duas vezes e a thread morreria ao sair do CLI.
+        tarefa = self.submit(kind, params, inline=True)
+        token = CancellationToken()
+        self._tokens[tarefa.id] = token
+        self._db.update_task(
+            tarefa.id, state=TaskState.RUNNING, started_at=datetime.now(UTC).isoformat()
+        )
         reporter = ProgressReporter(self._bus, tarefa.id)
 
         executor = self._executores.get(kind)
         if executor is None:
             raise NotImplementedError(f"Executor para '{kind}' não registrado")
 
-        import traceback
         try:
             executor(tarefa.id, params, reporter, token)
             if token and token.cancelled:

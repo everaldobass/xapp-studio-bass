@@ -19,6 +19,7 @@ class Preferences:
         valor = self._settings.get("download-dir") or ""
         if not valor:
             from ..paths import build as build_paths
+
             return str(build_paths().MUSIC_DIR / "downloads")
         return valor
 
@@ -26,5 +27,6 @@ class Preferences:
         valor = self._settings.get("library-dir") or ""
         if not valor:
             from ..paths import build as build_paths
+
             return str(build_paths().MUSIC_DIR)
         return valor

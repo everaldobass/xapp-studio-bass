@@ -85,20 +85,34 @@ Dois modos: **Por URL** (campo de URL, formato, qualidade, pasta de destino) e *
 | `python3-venv`, `python3-pip` | Criação do venv do nível 2 |
 | `libglib2.0-bin` | `glib-compile-schemas` |
 
-**Recommends:** `yt-dlp`, `gstreamer1.0-plugins-ugly`, `nemo`, `xapp`
+**Recommends:** `gstreamer1.0-plugins-ugly`, `nemo`, `xapp`
 
-### Nível 2 — Venv do usuário (opcional, instalado pela UI)
+### Nível 2 — Venv do usuário (instalado automaticamente)
 
 Local: `~/.local/share/xapp-studio-bass/venv/`
 
 | Pacote pip | Uso |
 |------------|-----|
-| `yt-dlp` | Download atualizado |
-| `torch`, `torchaudio` | Separação de stems (CPU por padrão) |
+| `yt-dlp` | Download atualizado (também vem do apt como `Depends`) |
+| `torch` (build CPU oficial) | Separação de stems |
 | `demucs` | Separação de stems |
 | `librosa` | BPM e tonalidade |
 
-> ⚠️ Componentes pesados **não** entram no `.deb`. São instalados sob demanda, no diretório do usuário, pela própria aplicação.
+O `.deb` **não** inclui os componentes pesados (isso geraria um pacote de vários GB e
+quebraria a regra de nunca rodar `pip` como root). Na **primeira execução da GUI**, o
+aplicativo cria o venv do usuário e instala automaticamente `librosa`, `torch` (índice
+CPU oficial) e `demucs`, com progresso visível na lista de tarefas. O marcador
+`~/.config/xapp-studio-bass/auto-setup.done` evita repetir a instalação nas próximas
+aberturas. Para reinstalar manualmente, use **Configurações → Componentes** ou:
+
+```bash
+xapp-studio-bass-cli install-component analysis
+xapp-studio-bass-cli install-component separation
+```
+
+> ℹ️ O Demucs é instalado com `--no-deps` e suas dependências não-torch são
+> instaladas à parte. Isso evita que o PyPI substitua o PyTorch CPU por um build
+> CUDA de vários GB.
 
 ---
 
@@ -139,11 +153,12 @@ xapp-studio-bass
 ## 🎯 Início rápido
 
 1. **Abra pelo menu:** Procure "XApp Studio Bass" no menu de aplicativos do Cinnamon/MATE/Xfce.
-2. **Baixe e converta:** Vá na tela **Conversor**, cole uma URL, escolha o formato e clique em **Converter**.
-3. **Toque:** Vá na tela **Início**, duplo-clique em uma faixa para tocar. A barra do player fica sempre visível no rodapé.
-4. **Analise:** Na tela **Biblioteca**, selecione uma faixa e clique em **Analisar BPM/Tom** (requer componente "Análise").
-5. **Separe stems:** Na tela **Separar Stems**, escolha uma faixa, modelo e dispositivo, clique em **Separar** (requer componente "Separação").
-6. **Configure:** Vá em **Configurações** → **Componentes** para instalar componentes opcionais (yt-dlp, análise, separação).
+2. **Baixe e converta:** Vá na tela **Conversor**, cole uma URL (ou use **Adicionar arquivos de áudio…** na aba *Por arquivo*), escolha o formato e clique em **Converter**. O progresso aparece na lista de tarefas.
+3. **Importe áudios locais:** Na tela **Biblioteca**, use **Adicionar arquivo…** para registrar arquivos já existentes; **Abrir pasta** abre a pasta da faixa selecionada no gerenciador do sistema.
+4. **Toque:** Vá na tela **Player**, duplo-clique em uma faixa para tocar. A barra do player fica sempre visível no rodapé.
+5. **Analise:** Na tela **Biblioteca**, selecione uma faixa e clique em **Analisar BPM/Tom**. Se for a primeira execução, aguarde a instalação automática terminar.
+6. **Separe stems:** Na tela **Separar Stems**, escolha uma faixa, modelo e dispositivo, clique em **Separar**. O dispositivo `auto` usa GPU somente se o PyTorch detectar CUDA; `gpu` falha com aviso claro se não houver CUDA.
+7. **Configure:** Vá em **Configurações** → **Componentes** para conferir o estado dos componentes ou reinstalá-los manualmente.
 
 ---
 
@@ -393,6 +408,122 @@ Todos os documentos estão em `docs/`:
 | `17-decisoes-e-riscos.md` | Decisões, riscos, verificar antes |
 | `DECISOES-TOMADAS.md` | Registro de decisões durante o desenvolvimento |
 | `RESULTADO-TESTES.md` | Matriz de testes manuais executados |
+
+---
+
+## 💻 Desenvolvimento no VS Code
+
+O projeto inclui configurações prontas para o VS Code na pasta `.vscode/`:
+
+### Configurações incluídas
+
+| Arquivo | Descrição |
+|---------|-----------|
+| `.vscode/settings.json` | Interpretador Python, pytest, ruff, formatação, exclusões |
+| `.vscode/launch.json` | Configurações de depuração (GUI, CLI, testes) |
+| `.vscode/tasks.json` | Tarefas (run, test, lint, build deb, check-env, install-dev, clean) |
+
+### Extensões necessárias no VS Code
+
+Instale as extensões (uma vez):
+
+```bash
+code --install-extension ms-python.python
+code --install-extension ms-python.debugpy
+code --install-extension ms-python.vscode-pylance
+code --install-extension charliermarsh.ruff
+```
+
+O `debugpy` também está instalado no `.venv/` para depuração via `F5`.
+
+### Primeiros passos
+
+1. **Abra a pasta do projeto no VS Code:**
+   ```bash
+   code /home/everaldo/Público/workspace/projetos-dev/xapp-studio-bass
+   ```
+
+2. **Selecione o interpretador** (`Ctrl + Shift + P` → **"Python: Select Interpreter"** → `.venv/bin/python`).
+
+3. **Execute a aplicação** — escolha um destes comandos no terminal integrado:
+
+   ```bash
+   make run                          # forma mais simples
+   .venv/bin/python usr/bin/xapp-studio-bass   # equivalente
+   ```
+
+   Ou pela interface: `Ctrl + Shift + P` → **"Tasks: Run Task"** → **"run app"**.
+
+> **Nota:** Os launchers em `usr/bin/` detectam automaticamente quando são
+> executados a partir do repositório e usam o código-fonte local
+> (`usr/lib/xapp-studio-bass/`), não o código instalado em `/usr/lib/`.
+> Para forçar outro caminho, defina `XAPP_STUDIO_BASS_SRC=/caminho/do/pkg`.
+
+5. **Depure a aplicação:**
+   - Abra o painel **Run and Debug** (`Ctrl + Shift + D`)
+   - Selecione uma configuração (ex: "XApp Studio Bass - GUI")
+   - Pressione `F5`
+
+6. **Execute os testes:**
+   - `Ctrl + Shift + P` → **"Tasks: Run Task"** → **"test"**
+   - Ou: `python3 -m pytest -q`
+
+7. **Execute o lint:**
+   - `Ctrl + Shift + P` → **"Tasks: Run Task"** → **"lint"**
+
+### Atalhos úteis
+
+| Ação | Atalho |
+|------|--------|
+| Abrir terminal integrado | `` Ctrl + \` `` |
+| Executar tarefa | `Ctrl + Shift + P` → "Tasks: Run Task" |
+| Iniciar depuração | `F5` |
+| Parar depuração | `Shift + F5` |
+| Selecionar interpretador Python | `Ctrl + Shift + P` → "Python: Select Interpreter" |
+
+### Variáveis de ambiente
+
+O `launch.json` configura automaticamente:
+- `PYTHONPATH` → aponta para `usr/lib/xapp-studio-bass/`
+- `STUDIO_BASS_DATA_DIR` → aponta para `usr/share/xapp-studio-bass/`
+
+Variáveis opcionais para desenvolvimento:
+- `XAPP_STUDIO_BASS_SRC` → força um diretório alternativo com o pacote Python
+- `DISPLAY` → use `:99` se estiver rodando testes com Xvfb headsless
+
+---
+
+## 🧱 Estrutura do layout (GTK3)
+
+A janela principal (`window.py`) usa uma **árvore de containers única** para
+garantir que o player permaneça fixo no rodapé em todas as abas:
+
+```
+XApp.GtkWindow
+└── Gtk.Box (VERTICAL)                 ← raiz
+    ├── Gtk.Box (HORIZONTAL)           ← área de conteúdo (vexpand=True)
+    │   ├── Gtk.StackSidebar           ← coluna esquerda, 190px fixos
+    │   └── Gtk.ScrolledWindow         ← coluna direita, rolagem interna
+    │       └── Gtk.Stack              ← telas (Início, Conversor, ...)
+    └── PlayerBar                      ← footer fixo (vexpand=False, ~80px)
+```
+
+**Regras mantidas:**
+
+- O player **nunca** é filho do HBox de conteúdo (era a causa do esticamento
+  vertical e do texto quebrado).
+- `PlayerBar`: `hexpand=True`, `vexpand=False`, `size_request(-1, 80)`.
+- `StackSidebar`: `hexpand=False`, `vexpand=True`, largura fixa de 190px.
+- `Gtk.Stack`: envolto em `ScrolledWindow` com `vexpand=True`.
+- Nenhuma view filha força `vexpand` no container pai além da área de conteúdo.
+- `MixerPanel`: uma **linha horizontal** por stem (rótulo + slider + `%` + M/S),
+  sem `Gtk.Scale(VERTICAL)` nem `size_request` alto.
+
+O CSS correspondente está em `usr/share/xapp-studio-bass/xapp-studio-bass.css`
+e é carregado em `Application.do_startup()` via `Gtk.CssProvider`
+(classes `.app-sidebar`, `.content-area`, `.player-bar`, `.mixer-row`).
+
+Testes de regressão: `tests/unit/test_layout.py`.
 
 ---
 

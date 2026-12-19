@@ -17,9 +17,11 @@ try:
 except Exception:
     Console = None  # type: ignore
 
+from datetime import UTC
+
 from .backend_service import BackendService
 from .domain.errors import StudioConvertError
-
+from .domain.models import TaskState
 
 console = Console() if Console else None
 
@@ -40,7 +42,9 @@ def _error(msg: str, code: int = 1) -> None:
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="xapp-studio-bass-cli", description="CLI do XApp Studio Bass")
+    parser = argparse.ArgumentParser(
+        prog="xapp-studio-bass-cli", description="CLI do XApp Studio Bass"
+    )
     sub = parser.add_subparsers(dest="comando")
 
     p_download = sub.add_parser("download", help="Baixar e converter uma URL")
@@ -94,21 +98,25 @@ def main(argv: list[str]) -> int:
                 _print(json.dumps(tracks, ensure_ascii=False, indent=2))
             else:
                 for t in tracks:
-                    _print(f"{t['id']} - {t['title']} ({t.get('format','?')})")
+                    _print(f"{t['id']} - {t['title']} ({t.get('format', '?')})")
             return 0
 
         if args.comando == "install-component":
-            backend.install_component(args.nome)
-            _print(f"Componente {args.nome}: instalacao submetida")
-            return 0
+            tarefa = backend._task_manager.run_inline("install", {"component": args.nome})
+            ok = tarefa["state"] == TaskState.SUCCEEDED
+            _print(f"Componente {args.nome}: {'instalado' if ok else 'falhou'}")
+            return 0 if ok else 1
 
         if args.comando == "download":
             # Execucao sincrona via run_inline (CLI nao tem GLib main loop)
-            tarefa = backend._task_manager.run_inline("download", {
-                "url": args.url,
-                "format": args.format,
-                "preset": args.preset,
-            })
+            tarefa = backend._task_manager.run_inline(
+                "download",
+                {
+                    "url": args.url,
+                    "format": args.format,
+                    "preset": args.preset,
+                },
+            )
             if tarefa["state"] == "succeeded":
                 _print(f"Download concluído: {tarefa.get('error') or 'OK'}")
                 return 0
@@ -119,11 +127,14 @@ def main(argv: list[str]) -> int:
             erros = []
             for arquivo in args.arquivos:
                 try:
-                    tarefa = backend._task_manager.run_inline("convert", {
-                        "path": arquivo,
-                        "format": args.format,
-                        "preset": args.preset,
-                    })
+                    tarefa = backend._task_manager.run_inline(
+                        "convert",
+                        {
+                            "path": arquivo,
+                            "format": args.format,
+                            "preset": args.preset,
+                        },
+                    )
                     if tarefa["state"] == "succeeded":
                         _print(f"Convertido: {arquivo}")
                     else:
@@ -147,19 +158,24 @@ def main(argv: list[str]) -> int:
                             break
                     if track_id is None:
                         # Adiciona à biblioteca primeiro
-                        from xapp_studio_bass.domain.models import Track
-                        from datetime import datetime, timezone
-                        tid = backend._db.add_track({
-                            "path": arquivo,
-                            "title": Path(arquivo).stem,
-                            "artist": None,
-                            "format": Path(arquivo).suffix.lstrip("."),
-                            "created_at": datetime.now(timezone.utc).isoformat(),
-                        })
+                        from datetime import datetime
+
+                        tid = backend._db.add_track(
+                            {
+                                "path": arquivo,
+                                "title": Path(arquivo).stem,
+                                "artist": None,
+                                "format": Path(arquivo).suffix.lstrip("."),
+                                "created_at": datetime.now(UTC).isoformat(),
+                            }
+                        )
                         track_id = tid
-                    tarefa = backend._task_manager.run_inline("analyze", {
-                        "track_id": track_id,
-                    })
+                    tarefa = backend._task_manager.run_inline(
+                        "analyze",
+                        {
+                            "track_id": track_id,
+                        },
+                    )
                     if tarefa["state"] == "succeeded":
                         _print(f"Analisado: {arquivo}")
                     else:
@@ -180,11 +196,14 @@ def main(argv: list[str]) -> int:
                         break
                 if track_id is None:
                     _error(f"Arquivo não encontrado na biblioteca: {args.arquivo}", code=1)
-                tarefa = backend._task_manager.run_inline("separate", {
-                    "track_id": track_id,
-                    "model": args.model,
-                    "device": args.device,
-                })
+                tarefa = backend._task_manager.run_inline(
+                    "separate",
+                    {
+                        "track_id": track_id,
+                        "model": args.model,
+                        "device": args.device,
+                    },
+                )
                 if tarefa["state"] == "succeeded":
                     _print(f"Separado: {args.arquivo}")
                 else:

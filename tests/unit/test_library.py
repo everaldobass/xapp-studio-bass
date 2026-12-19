@@ -7,8 +7,24 @@ from xapp_studio_bass.infrastructure.database import Database
 
 def test_add_e_list_tracks(tmp_path):
     db = Database(tmp_path / "test.db")
-    id1 = db.add_track({"path": "/a.mp3", "title": "Musica A", "artist": "Artista A", "duration_s": 120.0, "format": "mp3"})
-    id2 = db.add_track({"path": "/b.mp3", "title": "Musica B", "artist": "Artista B", "duration_s": 180.0, "format": "flac"})
+    id1 = db.add_track(
+        {
+            "path": "/a.mp3",
+            "title": "Musica A",
+            "artist": "Artista A",
+            "duration_s": 120.0,
+            "format": "mp3",
+        }
+    )
+    id2 = db.add_track(
+        {
+            "path": "/b.mp3",
+            "title": "Musica B",
+            "artist": "Artista B",
+            "duration_s": 180.0,
+            "format": "flac",
+        }
+    )
 
     tracks = db.list_tracks()
     assert len(tracks) == 2

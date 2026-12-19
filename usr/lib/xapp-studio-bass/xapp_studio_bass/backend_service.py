@@ -6,15 +6,17 @@ conversao, analise, separacao e player.
 
 from __future__ import annotations
 
-import shutil
+import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from .application.events import EventBus
 from .application.task_manager import TaskManager
 from .config.settings import AppSettings
 from .infrastructure.database import Database
+from .infrastructure.dependencies import ComponentInstaller
+from .infrastructure.files import safe_filename
 from .paths import build as build_paths
 from .services.analysis import AnalysisService
 from .services.audio_player import AudioPlayer
@@ -23,8 +25,6 @@ from .services.downloader import DownloaderService
 from .services.library import LibraryService
 from .services.mixer import MixerService
 from .services.separation import DEFAULT_MODEL, SeparationService
-from .infrastructure.files import safe_filename
-from .infrastructure.dependencies import ComponentInstaller
 
 
 class BackendService:
@@ -49,6 +49,7 @@ class BackendService:
             ao_posicao=self._ao_player_posicao,
         )
         self.mixer = MixerService()
+        self._auto_setup_submetido = False
 
         # Registra executores de tarefa no task_manager
         self._task_manager.registrar_executor("download", self._executar_download)
@@ -72,11 +73,15 @@ class BackendService:
         fmt = params.get("format", "mp3")
         preset = params.get("preset")
 
+        tmp_base = self.caminhos.CACHE_DIR / "tmp"
+        tmp_base.mkdir(parents=True, exist_ok=True)
         try:
-            with tempfile.TemporaryDirectory(dir=str(self.caminhos.CACHE_DIR / "tmp")) as tmpdir:
+            with tempfile.TemporaryDirectory(dir=str(tmp_base)) as tmpdir:
                 # 1. Download
                 resultado = self.downloader.download(
-                    url, tmpdir, token,
+                    url,
+                    tmpdir,
+                    token,
                     on_progress=lambda pct, msg: reporter.update(pct * 0.6, f"Baixando: {msg}"),
                 )
 
@@ -102,24 +107,31 @@ class BackendService:
 
                 # 3. Conversao
                 caminho_final = self.converter.converter(
-                    caminho_origem, str(destino), fmt, preset,
+                    caminho_origem,
+                    str(destino),
+                    fmt,
+                    preset,
                     token=token,
-                    on_progress=lambda pct, msg: reporter.update(60.0 + pct * 0.4, f"Convertendo: {msg}"),
+                    on_progress=lambda pct, msg: reporter.update(
+                        60.0 + pct * 0.4, f"Convertendo: {msg}"
+                    ),
                 )
 
                 if token.cancelled:
                     return
 
                 # 4. Grava na biblioteca
-                track = self.library.add_track({
-                    "path": caminho_final,
-                    "title": Path(caminho_final).stem,
-                    "artist": artista,
-                    "duration_s": duracao,
-                    "format": fmt,
-                    "source_url": source_url,
-                    "created_at": datetime.now(timezone.utc).isoformat(),
-                })
+                self.library.add_track(
+                    {
+                        "path": caminho_final,
+                        "title": Path(caminho_final).stem,
+                        "artist": artista,
+                        "duration_s": duracao,
+                        "format": fmt,
+                        "source_url": source_url,
+                        "created_at": datetime.now(UTC).isoformat(),
+                    }
+                )
 
                 reporter.update(100.0, "Concluído")
                 self._bus.publish("library.changed")
@@ -149,19 +161,24 @@ class BackendService:
         destino = download_dir / f"{nome_base}.{fmt}"
 
         caminho_final = self.converter.converter(
-            origem, str(destino), fmt, preset,
+            origem,
+            str(destino),
+            fmt,
+            preset,
             token=token,
             on_progress=lambda pct, msg: reporter.update(pct, msg),
         )
 
         # Grava na biblioteca
-        self.library.add_track({
-            "path": caminho_final,
-            "title": Path(caminho_final).stem,
-            "artist": None,
-            "format": fmt,
-            "created_at": datetime.now(timezone.utc).isoformat(),
-        })
+        self.library.add_track(
+            {
+                "path": caminho_final,
+                "title": Path(caminho_final).stem,
+                "artist": None,
+                "format": fmt,
+                "created_at": datetime.now(UTC).isoformat(),
+            }
+        )
 
         reporter.update(100.0, "Concluído")
         self._bus.publish("library.changed")
@@ -177,7 +194,7 @@ class BackendService:
         if row is None:
             raise FileNotFoundError(f"Faixa nao encontrada: id={track_id}")
 
-        from ..domain.models import Track
+        from .domain.models import Track
 
         track = Track(
             id=row["id"],
@@ -194,8 +211,7 @@ class BackendService:
             last_played_at=row["last_played_at"],
         )
 
-        resultado = self.analysis.analyze(track, token,
-                                          lambda pct, msg: reporter.update(pct, msg))
+        resultado = self.analysis.analyze(track, token, lambda pct, msg: reporter.update(pct, msg))
 
         reporter.update(100.0, f"Analise concluida: BPM {resultado.bpm}, Tom {resultado.key}")
         self._bus.publish("library.changed")
@@ -213,7 +229,7 @@ class BackendService:
         if row is None:
             raise FileNotFoundError(f"Faixa nao encontrada: id={track_id}")
 
-        from ..domain.models import Track
+        from .domain.models import Track
 
         track = Track(
             id=row["id"],
@@ -231,7 +247,10 @@ class BackendService:
         )
 
         stems = self.separation.separate(
-            track, model, device, token,
+            track,
+            model,
+            device,
+            token,
             lambda pct, msg: reporter.update(pct, msg),
         )
 
@@ -243,6 +262,10 @@ class BackendService:
         from .infrastructure.dependencies import ComponentInstaller
 
         nome = params.get("component", "")
+        if nome == "auto":
+            # Reusa o tipo 'install' (o CHECK do banco nao aceita 'auto-setup').
+            self._executar_auto_setup(task_id, params, reporter, token)
+            return
         instalador = ComponentInstaller(self.caminhos)
 
         def on_line(linha: str) -> None:
@@ -251,6 +274,22 @@ class BackendService:
         instalador.install_component(nome, on_line=on_line, token=token)
         reporter.update(100.0, "Componente instalado")
         self._bus.publish("dependency.changed", component=nome)
+
+    def _executar_auto_setup(self, task_id: int, params: dict, reporter, token) -> None:
+        """Instala na primeira execucao os componentes que estiverem faltando."""
+        instalador = ComponentInstaller(self.caminhos)
+        if not instalador.setup_pendente():
+            reporter.update(100.0, "Componentes ja configurados")
+            return
+
+        def on_line(linha: str) -> None:
+            reporter.update(50.0, linha)
+
+        instalados = instalador.ensure_components(on_line=on_line, token=token)
+        instalador.marcar_setup_concluido()
+        for nome in instalados:
+            self._bus.publish("dependency.changed", component=nome)
+        reporter.update(100.0, "Componentes prontos para uso")
 
     # ------------------------------------------------------------------
     # Tarefas (API para a UI)
@@ -265,7 +304,9 @@ class BackendService:
         return self._task_manager.submit("analyze", {"track_id": track_id})
 
     def separate(self, track_id: int, model: str, device: str):
-        return self._task_manager.submit("separate", {"track_id": track_id, "model": model, "device": device})
+        return self._task_manager.submit(
+            "separate", {"track_id": track_id, "model": model, "device": device}
+        )
 
     def cancel(self, task_id: int) -> None:
         self._task_manager.cancel(task_id)
@@ -282,11 +323,38 @@ class BackendService:
     def list_tracks(self, query=None, order=None):
         return self.library.list_tracks(query=query, order=order)
 
+    def import_local_files(self, paths: list[str]) -> list[int]:
+        """Importa arquivos locais existentes para a biblioteca."""
+        importados: list[int] = []
+        for caminho in paths:
+            caminho_path = Path(caminho).expanduser()
+            if not caminho_path.is_file():
+                continue
+            importados.append(self.library.import_file(str(caminho_path)))
+        if importados:
+            self._bus.publish("library.changed")
+        return importados
+
     def get_track(self, track_id: int):
         return self._db.get_track(track_id)
 
+    def get_stems(self, track_id: int) -> list[dict]:
+        """Retorna os stems de uma faixa (kind, path, model, created_at)."""
+        return self._db.list_stems(track_id)
+
+    def get_stems_por_caminho(self, caminho: str) -> list[dict]:
+        """Busca stems de uma faixa pelo caminho do arquivo."""
+        caminho_normalizado = os.path.realpath(caminho) if os.path.exists(caminho) else caminho
+        for t in self.list_tracks():
+            caminho_db = t.get("path", "")
+            caminho_db_normalizado = os.path.realpath(caminho_db) if os.path.exists(caminho_db) else caminho_db
+            if caminho_normalizado == caminho_db_normalizado:
+                return self.get_stems(t["id"])
+        return []
+
     def remove_track(self, track_id: int, delete_files: bool = False) -> None:
         self._db.remove_track(track_id, delete_files=delete_files)
+        self._bus.publish("library.changed")
 
     # ------------------------------------------------------------------
     # Player
@@ -328,6 +396,16 @@ class BackendService:
 
     def install_component(self, name: str):
         return self._task_manager.submit("install", {"component": name})
+
+    def auto_install_components(self):
+        """Submete a instalacao automatica da primeira execucao (uma vez)."""
+        if self._auto_setup_submetido:
+            return None
+        instalador = ComponentInstaller(self.caminhos)
+        if not instalador.setup_pendente():
+            return None
+        self._auto_setup_submetido = True
+        return self._task_manager.submit("install", {"component": "auto"})
 
     def component_status(self) -> list:
         """Retorna o status detalhado de todos os componentes opcionais."""

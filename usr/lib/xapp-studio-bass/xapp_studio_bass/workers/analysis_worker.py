@@ -12,9 +12,9 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 import sys
-import time
 from pathlib import Path
 
 
@@ -39,10 +39,12 @@ def _perfil_tonal(croma_medio) -> tuple[str, str]:
     notas = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
 
     # Perfis de Krumhansl-Schmuckler (maior e menor)
-    perfil_maior = np.array([6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19,
-                             2.39, 3.66, 2.29, 2.88])
-    perfil_menor = np.array([6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75,
-                             3.99, 2.69, 3.34, 3.17])
+    perfil_maior = np.array(
+        [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88]
+    )
+    perfil_menor = np.array(
+        [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.99, 2.69, 3.34, 3.17]
+    )
 
     # Normaliza o croma medio
     norma = np.linalg.norm(croma_medio)
@@ -69,6 +71,10 @@ def _perfil_tonal(croma_medio) -> tuple[str, str]:
 
 def _ajustar_oitava(bpm: float, corrigir: bool = True) -> float:
     """Ajusta oitavas do BPM para ficar entre 70 e 180 (doc 09)."""
+    # Audio sem batidas (ou silencio) pode gerar bpm=0/NaN. Sem esta
+    # guarda os loops abaixo nunca terminam (0 * 2 == 0).
+    if not math.isfinite(bpm) or bpm <= 0:
+        return 0.0
     if not corrigir:
         return round(bpm, 1)
     while bpm < 70:
@@ -102,13 +108,23 @@ def analisar(caminho: str, corrigir_oitava: bool = True) -> dict:
     import librosa
     import numpy as np
 
-    # Carrega audio (mono, 22050 Hz, max 240s - trecho central para faixas longas)
+    # Carrega audio (mono, 22050 Hz, max 240s do TRECHO CENTRAL em faixas longas)
     duracao_maxima = 240.0
-    y, sr = librosa.load(caminho, sr=22050, mono=True, duration=duracao_maxima)
+    offset = 0.0
+    try:
+        duracao_total = librosa.get_duration(path=caminho)
+        if duracao_total > duracao_maxima:
+            offset = (duracao_total - duracao_maxima) / 2.0
+    except Exception:
+        offset = 0.0
+    y, sr = librosa.load(caminho, sr=22050, mono=True, offset=offset, duration=duracao_maxima)
 
     # --- BPM ---
+    # librosa >= 0.10 retorna um array; numpy 2.x nao converte arrays
+    # multidimensionales com float() sem aviso/erro.
     tempo, batidas = librosa.beat.beat_track(y=y, sr=sr)
-    bpm = float(tempo)
+    tempos = np.asarray(tempo).ravel()
+    bpm = float(tempos[0]) if tempos.size else 0.0
     bpm = _ajustar_oitava(bpm, corrigir_oitava)
     confianca = _confianca_bpm(y, sr, bpm, batidas)
 
@@ -134,16 +150,20 @@ def analisar(caminho: str, corrigir_oitava: bool = True) -> dict:
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print(json.dumps({"type": "error", "message": "Caminho do arquivo nao informado"}),
-              file=sys.stderr)
+        print(
+            json.dumps({"type": "error", "message": "Caminho do arquivo nao informado"}),
+            file=sys.stderr,
+        )
         return 1
 
     caminho = sys.argv[1]
 
     # Verifica se o arquivo existe
     if not os.path.isfile(caminho):
-        print(json.dumps({"type": "error", "message": f"Arquivo nao encontrado: {caminho}"}),
-              file=sys.stderr)
+        print(
+            json.dumps({"type": "error", "message": f"Arquivo nao encontrado: {caminho}"}),
+            file=sys.stderr,
+        )
         return 1
 
     try:

@@ -1,5 +1,48 @@
-/* CSS minimo do XApp Studio Bass (doc 06) */
+/* CSS do XApp Studio Bass (doc 06) */
 
+/* --- Estrutura raiz ---------------------------------------------------- */
+/* Sidebar de navegação: coluna esquerda com largura fixa. */
+.app-sidebar {
+    border-right: 1px solid @borders;
+    min-width: 190px;
+}
+
+/* Área principal: stack com rolagem interna, sem borda própria. */
+.content-area {
+    border: none;
+}
+
+/* --- Footer fixo do player --------------------------------------------- */
+/* Altura fixa: nunca estica junto com a área de conteúdo. */
+.player-bar {
+    border-top: 1px solid @borders;
+    min-height: 80px;
+    max-height: 88px;
+    padding: 2px 6px;
+}
+
+.player-bar button {
+    min-width: 32px;
+    min-height: 32px;
+}
+
+/* --- Mixer de stems (linhas horizontais) ------------------------------- */
+.mixer-panel {
+    border-top: 1px solid @borders;
+}
+
+.mixer-row {
+    border: 1px solid @borders;
+    border-radius: 4px;
+    padding: 2px 6px;
+    margin: 1px 0;
+}
+
+.mixer-row label {
+    min-height: 24px;
+}
+
+/* --- Tarefas e estados ------------------------------------------------- */
 .task-row {
     border: 1px solid shade(@bg_color, 0.85);
     border-radius: 4px;
@@ -9,13 +52,6 @@
 
 .task-progress {
     min-height: 14px;
-}
-
-.mixer-channel {
-    border: 1px solid shade(@bg_color, 0.85);
-    border-radius: 4px;
-    padding: 8px;
-    margin: 4px;
 }
 
 .empty-state {

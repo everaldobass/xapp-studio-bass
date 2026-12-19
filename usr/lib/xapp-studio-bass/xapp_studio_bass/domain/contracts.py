@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol, runtime_checkable
 
-from .models import AnalysisResult, Stem, Task, Track
+from .models import AnalysisResult, Stem, Track
 
 
 @runtime_checkable

@@ -5,8 +5,8 @@ Roda no Python do venv:
   VENV/bin/python -m xapp_studio_bass.workers.separation_worker --input ... --model ... --device ... --out ...
 
 Imprime linhas JSON na saida padrao:
-  {"type":"probe","torch":"2.1","cuda":false,"vram_gb":0}
-  {"type":"progress","value":0.4}
+  {"type":"probe","torch":"2.9.1+cpu","cuda":false,"vram_gb":0}
+  {"type":"progress","value":40,"message":"Separando..."}
   {"type":"result","stems":[{"kind":"vocals","path":"..."},...]}
 """
 
@@ -14,10 +14,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
+import shutil
+import subprocess
 import sys
-import time
 from pathlib import Path
+
+STEMS = ["vocals", "drums", "bass", "other"]
 
 
 def probe() -> dict:
@@ -41,6 +43,105 @@ def probe() -> dict:
         return {"torch": None, "cuda": False, "device_name": "", "vram_gb": 0}
 
 
+def _normalizar_device(device: str) -> str:
+    """Converte auto/gpu (da UI) para cpu/cuda (esperado pelo Demucs)."""
+    if device in ("auto", "gpu", "cuda"):
+        try:
+            import torch
+
+            if torch.cuda.is_available():
+                return "cuda"
+        except Exception:
+            pass
+        return "cpu"
+    return "cpu"
+
+
+def _coletar_stems(out_path: Path) -> list[dict]:
+    """Localiza os 4 WAVs gerados e os devolve em ordem previsivel."""
+    stems: list[dict] = []
+    for stem in STEMS:
+        encontrados = sorted(out_path.rglob(f"*{stem}*.wav"))
+        destino = out_path / f"{stem}.wav"
+        if not destino.exists() and encontrados:
+            shutil.copy2(encontrados[0], destino)
+        if destino.exists():
+            stems.append({"kind": stem, "path": str(destino)})
+    return stems
+
+
+def _executar_api(
+    input_path: str,
+    model: str,
+    device: str,
+    out_path: Path,
+    on_progress=None,
+    token=None,
+) -> list[dict]:
+    """Usa a API Python oficial do Demucs (uma unica separacao)."""
+    from demucs.api import Separator
+    from demucs.audio import save_audio
+
+    if on_progress:
+        on_progress(5, f"Carregando modelo {model} ({device})")
+    separator = Separator(model=model, device=device)
+
+    if token is not None and getattr(token, "cancelled", False):
+        raise KeyboardInterrupt("Separacao cancelada")
+
+    if on_progress:
+        on_progress(20, "Separando faixa...")
+    _origem, separados = separator.separate_audio_file(Path(input_path))
+
+    for indice, stem in enumerate(STEMS):
+        if token is not None and getattr(token, "cancelled", False):
+            raise KeyboardInterrupt("Separacao cancelada")
+        tensor = separados.get(stem)
+        if tensor is None:
+            continue
+        save_audio(tensor, out_path / f"{stem}.wav", separator.samplerate)
+        if on_progress:
+            on_progress(20 + round((indice + 1) / len(STEMS) * 75), f"Salvando {stem}...")
+
+    return _coletar_stems(out_path)
+
+
+def _executar_cli(
+    input_path: str,
+    model: str,
+    device: str,
+    out_path: Path,
+    on_progress=None,
+    token=None,
+) -> list[dict]:
+    """Fallback pela CLI do Demucs, usando o mesmo Python do venv."""
+    cmd = [
+        sys.executable,
+        "-m",
+        "demucs.separate",
+        "--input",
+        input_path,
+        "--model",
+        model,
+        "--device",
+        device,
+        "--out",
+        str(out_path),
+        "--filename",
+        "{stem}.wav",
+    ]
+    if on_progress:
+        on_progress(10, "Executando Demucs (CLI)...")
+    resultado = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
+    if resultado.returncode != 0:
+        raise RuntimeError(f"Demucs falhou (codigo {resultado.returncode}): {resultado.stderr}")
+    if token is not None and getattr(token, "cancelled", False):
+        raise KeyboardInterrupt("Separacao cancelada")
+    if on_progress:
+        on_progress(95, "Coletando stems...")
+    return _coletar_stems(out_path)
+
+
 def _executar_demucs(
     input_path: str,
     model: str,
@@ -49,79 +150,18 @@ def _executar_demucs(
     on_progress=None,
     token=None,
 ) -> list[dict]:
-    """Executa o Demucs para separar stems.
-
-    Tenta usar a API Python do Demucs (demucs.api.Separator) se disponível,
-    caso contrário usa a linha de comando (demucs.separate.main).
-    Retorna lista de dicts com kind e path dos 4 stems.
-    """
-    import subprocess
-
-    STEMS = ["vocals", "drums", "bass", "other"]
+    """Separa a faixa em 4 stems e devolve [{"kind","path"}, ...]."""
     out_path = Path(out_dir)
     out_path.mkdir(parents=True, exist_ok=True)
+    device = _normalizar_device(device)
 
-    # Tenta API Python primeiro
     try:
-        from demucs.api import Separator
-
-        separator = Separator(model=model, device=device)
-        total = len(STEMS)
-        for i, stem in enumerate(STEMS):
-            if token is not None and getattr(token, "cancelled", False):
-                break
-            origem, restos = separator.separate(input_path)
-            # O Separator retorna um dicionário com os stems
-            if isinstance(restos, dict) and stem in restos:
-                caminho_saida = out_path / f"{stem}.wav"
-                # Salva o stem
-                import soundfile as sf
-
-                sf.write(str(caminho_saida), restos[stem], separator.samplerate)
-            if on_progress:
-                on_progress((i + 1) / total * 100.0, f"Separando {stem}...")
+        return _executar_api(input_path, model, device, out_path, on_progress, token)
+    except KeyboardInterrupt:
+        raise
     except Exception:
-        # Fallback: linha de comando do demucs
-        cmd = [
-            "python3", "-m", "demucs.separate",
-            "--input", input_path,
-            "--model", model,
-            "--device", device,
-            "--out", str(out_path),
-            "--mp3", "0",  # WAV
-            "--two-stems", "vocals",  # garante vocals separado
-        ]
-        if device == "cpu":
-            cmd.extend(["--cpu"])
-        elif device == "cuda":
-            cmd.extend(["--cuda"])
-
-        rc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
-        if rc.returncode != 0:
-            raise RuntimeError(f"Demucs falhou (codigo {rc.returncode}): {rc.stderr}")
-
-        # Simula progresso baseado no tempo (sem callback do Demucs CLI)
-        if on_progress:
-            for i in range(1, 11):
-                if token is not None and getattr(token, "cancelled", False):
-                    break
-                time.sleep(0.2)
-                on_progress(i * 10.0, f"Processando segmento {i}/10...")
-
-    # Coleta os 4 stems gerados
-    stems = []
-    for stem in STEMS:
-        # Demucs cria pasta separated/<model>/<nome_sem_extensao>/
-        for pasta in out_path.rglob(f"*{stem}*.wav"):
-            stems.append({"kind": stem, "path": str(pasta)})
-            break
-        else:
-            # Tenta nome direto
-            caminho = out_path / f"{stem}.wav"
-            if caminho.exists():
-                stems.append({"kind": stem, "path": str(caminho)})
-
-    return stems
+        # API indisponível/incompatível: tenta a CLI do mesmo venv.
+        return _executar_cli(input_path, model, device, out_path, on_progress, token)
 
 
 def main() -> int:
@@ -134,12 +174,14 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.probe:
-        resultado = probe()
-        print(json.dumps({"type": "probe", **resultado}))
+        print(json.dumps({"type": "probe", **probe()}))
         return 0
 
     if not args.input or not args.out:
-        print(json.dumps({"type": "error", "message": "Argumentos --input e --out sao obrigatorios"}), file=sys.stderr)
+        print(
+            json.dumps({"type": "error", "message": "Argumentos --input e --out sao obrigatorios"}),
+            file=sys.stderr,
+        )
         return 1
 
     try:

@@ -10,7 +10,7 @@ from unittest.mock import MagicMock
 
 from xapp_studio_bass.domain.errors import DependencyMissingError
 from xapp_studio_bass.domain.models import AnalysisResult, Track
-from xapp_studio_bass.services.analysis import AnalysisService, ANALYZER_VERSION
+from xapp_studio_bass.services.analysis import ANALYZER_VERSION, AnalysisService
 
 
 def test_is_available_sem_venv(tmp_path):
@@ -92,6 +92,7 @@ def test_analise_sem_librosa_levanta_erro(tmp_path, monkeypatch):
     token.cancelled = False
 
     progress_chamadas = []
+
     def progress(pct, msg):
         progress_chamadas.append((pct, msg))
 

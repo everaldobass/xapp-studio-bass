@@ -10,8 +10,8 @@ from __future__ import annotations
 
 import subprocess
 import threading
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
 from ..domain.errors import StudioConvertError
 
@@ -32,8 +32,6 @@ def run_streaming(
     Retorna o codigo de saida do processo.
     Se token.cancelled for True, envia SIGTERM e depois SIGKILL apos 3 s.
     """
-    import os
-    import signal as _signal
 
     proc = subprocess.Popen(
         cmd,
@@ -45,14 +43,19 @@ def run_streaming(
         env=env,
     )
 
+    erro: list[BaseException] = []
+
     def reader() -> None:
         assert proc.stdout is not None
-        for line in proc.stdout:
-            line = line.rstrip("\n")
-            if on_line is not None:
-                on_line(line)
-            if token is not None and getattr(token, "cancelled", False):
-                break
+        try:
+            for line in proc.stdout:
+                line = line.rstrip("\n")
+                if on_line is not None:
+                    on_line(line)
+                if token is not None and getattr(token, "cancelled", False):
+                    break
+        except BaseException as exc:  # propagado para a thread principal abaixo
+            erro.append(exc)
 
     thread = threading.Thread(target=reader, daemon=True)
     thread.start()
@@ -80,4 +83,10 @@ def run_streaming(
         proc.wait()
     except Exception:
         pass
+
+    # Excecoes levantadas por on_line vivem na thread do reader. Repassa-as
+    # para a thread chamadora para que o servico mostre a mensagem correta.
+    if erro and (token is None or not getattr(token, "cancelled", False)):
+        raise erro[0]
+
     return proc.returncode if proc.returncode is not None else -1

@@ -22,6 +22,7 @@ class CancellationToken:
                 cb()
             except Exception:  # pragma: no cover
                 import logging
+
                 logging.getLogger("xapp_studio_bass").exception("Erro no callback de cancelamento")
 
     @property
@@ -32,6 +33,7 @@ class CancellationToken:
     def raise_if_cancelled(self) -> None:
         if self.cancelled:
             from ..domain.errors import CancelledError
+
             raise CancelledError("Operacao cancelada pelo usuario")
 
     def on_cancel(self, fn) -> None:

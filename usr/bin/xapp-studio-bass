@@ -1,11 +1,36 @@
 #!/usr/bin/python3
-"""Lancador da GUI do XApp Studio Bass."""
+"""Lancador da GUI do XApp Studio Bass.
 
+Em desenvolvimento (executado a partir do repositorio), usa o codigo fonte
+local. Quando instalado via .deb em /usr/bin, usa /usr/lib/xapp-studio-bass.
+"""
+
+import os
 import sys
+from pathlib import Path
 
-sys.path.insert(0, "/usr/lib/xapp-studio-bass")
 
-from xapp_studio_bass.main import run
+def _diretorio_codigo() -> str:
+    """Retorna o diretorio com o pacote Python a ser usado."""
+    # Override explicito (util para apontar para outro checkout)
+    if diretorio := os.environ.get("XAPP_STUDIO_BASS_SRC"):
+        return diretorio
+
+    # Detecta execucao a partir do repositorio:
+    # <repo>/usr/bin/xapp-studio-bass -> <repo>/usr/lib/xapp-studio-bass
+    # Instalado: /usr/bin/xapp-studio-bass -> /usr/lib/xapp-studio-bass
+    pai = Path(__file__).resolve().parent.parent  # <repo>/usr  ou  /usr
+    candidato = pai / "lib" / "xapp-studio-bass"
+    if (candidato / "xapp_studio_bass").is_dir():
+        return str(candidato)
+
+    # Instalacao normal via .deb
+    return "/usr/lib/xapp-studio-bass"
+
+
+sys.path.insert(0, _diretorio_codigo())
+
+from xapp_studio_bass.main import run  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(run(sys.argv))

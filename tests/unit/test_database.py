@@ -2,10 +2,7 @@
 
 from __future__ import annotations
 
-import sqlite3
-from pathlib import Path
-
-from xapp_studio_bass.infrastructure.database import Database, SCHEMA_VERSION
+from xapp_studio_bass.infrastructure.database import SCHEMA_VERSION, Database
 
 
 def test_cria_banco_e_schema(tmp_path):

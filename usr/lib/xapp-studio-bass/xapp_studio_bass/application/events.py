@@ -8,7 +8,7 @@ player.state, player.position, player.eos, settings.changed, dependency.changed.
 from __future__ import annotations
 
 import threading
-from typing import Callable
+from collections.abc import Callable
 
 try:
     from gi.repository import GLib
@@ -45,7 +45,11 @@ class EventBus:
 
         if GLib is not None:
             try:
+                import gi
+
+                gi.require_version("Gtk", "3.0")
                 from gi.repository import Gtk
+
                 app = Gtk.Application.get_default()
                 if app is not None:
                     GLib.idle_add(self._dispatch, topic, payload, subscribers)
@@ -63,4 +67,7 @@ class EventBus:
                 callback(**payload)
             except Exception:  # pragma: no cover - nao deve quebrar o barramento
                 import logging
-                logging.getLogger("xapp_studio_bass").exception("Erro no callback do evento %s", topic)
+
+                logging.getLogger("xapp_studio_bass").exception(
+                    "Erro no callback do evento %s", topic
+                )

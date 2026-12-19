@@ -6,7 +6,6 @@ não estiver disponível ou sem display.
 
 from __future__ import annotations
 
-import os
 import shutil
 
 import pytest
