@@ -7,7 +7,6 @@ para as cinco telas, e PlayerBar fixa no rodapé (doc 06).
 from __future__ import annotations
 
 import logging
-import os
 from pathlib import Path
 
 import gi
@@ -26,7 +25,6 @@ from gi.repository import Gdk, GLib, Gtk, XApp
 
 from .paths import build as build_paths
 from .domain.errors import PlaybackError
-from .ui.views.home_view import HomeView
 from .ui.views.converter_view import ConverterView
 from .ui.views.stems_view import StemsView
 from .ui.views.library_view import LibraryView
@@ -37,24 +35,21 @@ _logger = logging.getLogger(__name__)
 
 NOME_APLICACAO = "XApp Studio Bass"
 
-TELA_INICIO = "home"
-TELA_CONVERSOR = "conversor"
 TELA_STEMS = "stems"
+TELA_CONVERSOR = "conversor"
 TELA_BIBLIOTECA = "biblioteca"
 TELA_CONFIGURACOES = "settings"
 
 TITULOS_TELAS = {
-    TELA_INICIO: "Player",
-    TELA_CONVERSOR: "Conversor",
     TELA_STEMS: "Separar Stems",
+    TELA_CONVERSOR: "Conversor",
     TELA_BIBLIOTECA: "Biblioteca",
     TELA_CONFIGURACOES: "Configurações",
 }
 
 LINHAS_MENU: dict[str, str] = {
-    "linha_inicio": TELA_INICIO,
-    "linha_conversor": TELA_CONVERSOR,
     "linha_stems": TELA_STEMS,
+    "linha_conversor": TELA_CONVERSOR,
     "linha_biblioteca": TELA_BIBLIOTECA,
     "linha_configuracoes": TELA_CONFIGURACOES,
 }
@@ -81,11 +76,11 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         settings = self.backend.settings if self.backend else None
         largura = 1100
         altura = 720
-        ultima_tela = TELA_INICIO
+        ultima_tela = TELA_STEMS
         if settings:
             w = settings.get("window-width") or 1100
             h = settings.get("window-height") or 720
-            ultima_tela = settings.get("last-view") or TELA_INICIO
+            ultima_tela = settings.get("last-view") or TELA_STEMS
             try:
                 largura = int(w)
                 altura = int(h)
@@ -96,8 +91,9 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         # --- HeaderBar ---
         header = Gtk.HeaderBar()
         header.set_show_close_button(True)
-        header.set_title(NOME_APLICACAO)
-        header.set_subtitle("Estúdio de áudio para o Linux Mint")
+        header.set_title("XApp Studio Bass")
+        header.set_subtitle("Separar Stems")
+        header.get_style_context().add_class("header-bar")
         self.set_titlebar(header)
         self.header = header
 
@@ -106,10 +102,10 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         self.entry_busca.set_placeholder_text("Buscar…")
         self.entry_busca.set_hexpand(False)
         self.entry_busca.set_width_chars(20)
+        self.entry_busca.get_style_context().add_class("header-search")
         header.pack_start(self.entry_busca)
 
-        # Botão menu (⋮) — GTK3: MenuButton não tem set_icon_name(),
-        # e new_from_icon_name() tenta construir um Gtk.Button (falha na subclasse).
+        # Botão menu (⋮)
         menu_button = Gtk.MenuButton()
         menu_button.set_image(
             Gtk.Image.new_from_icon_name("open-menu-symbolic", Gtk.IconSize.BUTTON)
@@ -151,16 +147,6 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         self.sidebar.set_stack(self.stack)
 
         # --- Telas ---
-        self.tela_inicio = HomeView(
-            ao_tocar=self._ao_tocar_musica,
-            ao_separar=self._ao_separar_musica,
-            ao_remover=self._ao_remover_musica_por_caminho,
-            ao_excluir=self._ao_excluir_musica,
-            ao_salvar_copia=self._ao_salvar_copia,
-            ao_abrir_arquivo=self._ao_abrir_arquivo,
-            ao_analisar=self._ao_analisar_atual,
-            ao_mudar_volume_stem=self._ao_mudar_volume_stem,
-        )
         self.tela_conversor = ConverterView(
             ao_convertir=self._ao_converter,
             ao_converter_arquivos=self._ao_converter_arquivos,
@@ -168,10 +154,14 @@ class XAppStudioBassWindow(XApp.GtkWindow):
             ao_escolher_pasta=self._ao_escolher_pasta_destino,
         )
         self.tela_stems = StemsView(
-            ao_separar=self._ao_separar,
+            ao_tocar=self._ao_tocar_musica,
+            ao_separar=self._ao_separar_musica,
+            ao_remover=self._ao_remover_musica_por_caminho,
             ao_cancelar=self._ao_cancelar_separacao,
-            ao_tocar=self._ao_tocar_stem,
             ao_instalar_componente=self._ao_instalar_componente_stems,
+            ao_mudar_volume_stem=self._ao_mudar_volume_stem_stems,
+            ao_mudar_mudo_stem=self._ao_mudar_mudo_stem_stems,
+            ao_mudar_solo_stem=self._ao_mudar_solo_stem_stems,
         )
         self.tela_biblioteca = LibraryView(
             ao_tocar=self._ao_tocar_musica,
@@ -193,9 +183,10 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         )
 
         # Adiciona páginas ao stack com nomes para navegação
-        self.stack.add_titled(self.tela_inicio, TELA_INICIO, TITULOS_TELAS[TELA_INICIO])
-        self.stack.add_titled(self.tela_conversor, TELA_CONVERSOR, TITULOS_TELAS[TELA_CONVERSOR])
+        # (a tela Player foi removida como página independente; Separar Stems
+        # é agora a única interface que reúne playlist, reprodução e Mixer)
         self.stack.add_titled(self.tela_stems, TELA_STEMS, TITULOS_TELAS[TELA_STEMS])
+        self.stack.add_titled(self.tela_conversor, TELA_CONVERSOR, TITULOS_TELAS[TELA_CONVERSOR])
         self.stack.add_titled(self.tela_biblioteca, TELA_BIBLIOTECA, TITULOS_TELAS[TELA_BIBLIOTECA])
         self.stack.add_titled(
             self.tela_configuracoes, TELA_CONFIGURACOES, TITULOS_TELAS[TELA_CONFIGURACOES]
@@ -344,23 +335,10 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         """Troca a tela visível."""
         if destino in TITULOS_TELAS:
             self.stack.set_visible_child_name(destino)
+            print(f"[DEBUG] navegar_para: destino={destino}, caminho_faixa_atual={self._caminho_faixa_atual}")
             _logger.info(
                 "navegar_para: %s, caminho_faixa_atual=%s", destino, self._caminho_faixa_atual
             )
-            # Se navegar para o Player e houver uma faixa atual com stems, mostra o mixer
-            if destino == TELA_INICIO and self.backend and self._caminho_faixa_atual:
-                stems = self.backend.get_stems_por_caminho(self._caminho_faixa_atual)
-                _logger.info("navegar_para Player: stems=%s", stems)
-                if stems:
-                    self.tela_inicio.definir_mixer(stems)
-                    volumes_iniciais = {
-                        s.get("kind"): 1.0
-                        for s in stems
-                        if s.get("kind") in ("vocals", "drums", "bass", "other")
-                    }
-                    self.tela_inicio.definir_volumes_stems(volumes_iniciais)
-                else:
-                    self.tela_inicio.definir_mixer(None)
 
     # ------------------------------------------------------------------
     # Callbacks de navegação e ações (placeholders Fase 2)
@@ -369,59 +347,131 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         _logger.info("Tocar: %s", caminho)
         if self.backend and hasattr(self.backend, "player"):
             try:
-                self.backend.player.load(caminho)
-                self.backend.player.play()
+                # Salva o caminho da faixa atual para mostrar o mixer ao navegar para o Player
+                self._caminho_faixa_atual = caminho
+
+                # Se a faixa ja tem stems separados, carrega os stems no player
+                # em vez do arquivo original, para que o mixer funcione
+                track_id = None
+                caminho_nome = Path(caminho).name
+                for t in self.backend.list_tracks():
+                    caminho_db = t.get("path", "")
+                    # Tentativa 1: comparacao exata
+                    if caminho_db == caminho:
+                        track_id = t["id"]
+                        break
+                    # Tentativa 2: comparacao por nome do arquivo (fallback para caminhos
+                    # diferentes devido a caracteres especiais, acentos ou espacos)
+                    if Path(caminho_db).name == caminho_nome:
+                        track_id = t["id"]
+                        break
+
+                _logger.info(
+                    "Tocar: caminho=%s, nome=%s, track_id=%s",
+                    caminho,
+                    caminho_nome,
+                    track_id,
+                )
+
+                stems_carregados = False
+                stems = []
+                origem_stems = "banco"  # banco | disco | none
+
+                if track_id is not None:
+                    stems = self.backend.get_stems(track_id)
+                    print(f"[DEBUG] _ao_tocar_musica: track_id={track_id}, stems={stems}")
+                    _logger.info("Stems encontrados para track_id %s: %s", track_id, stems)
+                else:
+                    # Tenta buscar por caminho direto no banco de stems
+                    stems = self.backend.get_stems_por_caminho(caminho)
+                    print(f"[DEBUG] _ao_tocar_musica: get_stems_por_caminho={caminho}, stems={stems}")
+                    _logger.info("Stems encontrados via get_stems_por_caminho: %s", stems)
+
+                # Se nao encontrou stems no banco, tenta detectar arquivos de stem em disco
+                if not stems:
+                    stems_disco = self.backend.detectar_stems_em_disco(caminho)
+                    print(
+                        f"[DEBUG] _ao_tocar_musica: detectar_stems_em_disco={caminho}, stems={stems_disco}"
+                    )
+                    if stems_disco:
+                        stems = stems_disco
+                        origem_stems = "disco"
+                        _logger.info(
+                            "Stems detectados em disco para %s: %s", caminho, stems
+                        )
+
+                if stems:
+                    if origem_stems == "disco":
+                        # Stems apenas em disco (sem registro no banco): carrega diretamente
+                        caminhos_stems = {
+                            s.get("kind"): s.get("path")
+                            for s in stems
+                            if s.get("kind") and s.get("path")
+                        }
+                        if caminhos_stems:
+                            self.backend.player.load_stems(caminhos_stems)
+                            stems_carregados = True
+                    elif track_id is not None:
+                        # Stems no banco: carrega via load_stems_for_track
+                        self.backend.load_stems_for_track(track_id)
+                        stems_carregados = True
+                    else:
+                        # Stems no banco via caminho: carrega via load_stems_for_track_by_path
+                        self.backend.load_stems_for_track_by_path(caminho)
+                        stems_carregados = True
+
+                    print(
+                        f"[DEBUG] _ao_tocar_musica: Mixer HABILITADO com stems={[s.get('kind') for s in stems]}"
+                    )
+                    _logger.info(
+                        "Mixer habilitado na tela Separar Stems para faixa com stems: %s",
+                        [s.get("kind") for s in stems],
+                    )
+                    self.tela_stems.definir_mixer(stems)
+                    volumes_iniciais = {
+                        s.get("kind"): 1.0
+                        for s in stems
+                        if s.get("kind") in ("vocals", "drums", "bass", "other")
+                    }
+                    self.tela_stems.definir_volumes_stems(volumes_iniciais)
+                else:
+                    print("[DEBUG] _ao_tocar_musica: Nenhum stem encontrado, mixer DESABILITADO")
+                    _logger.info("Nenhum stem encontrado para esta faixa, mixer desabilitado")
+                    self.tela_stems.definir_mixer(None)
+
+                # Toca a música (stems ou arquivo original)
+                if stems_carregados:
+                    # Os stems ja foram carregados pelo load_stems_for_track
+                    self.backend.player.play()
+                else:
+                    # Carrega o arquivo original se nao houver stems
+                    self.backend.player.load(caminho)
+                    self.backend.player.play()
+
                 nome = Path(caminho).name
                 self.barra_player.definir_faixa(nome)
                 self.barra_player.definir_estado("playing")
                 self.barra_player.definir_carregado(True)
 
-                # Salva o caminho da faixa atual para mostrar o mixer ao navegar para o Player
-                self._caminho_faixa_atual = caminho
+                # Mostra a analise (BPM / tom) na barra do player, se houver
+                analise_atual = None
+                if track_id is not None and self.backend:
+                    try:
+                        row = self.backend.get_track(track_id)
+                        if row and (row.get("bpm") or row.get("key")):
 
-                # Se a faixa ja tem stems separados, mostra o mixer no Player
-                # Compara caminhos de forma robusta (resolvendo links e normalizando)
-                caminho_normalizado = os.path.realpath(caminho) if os.path.exists(caminho) else caminho
-                track_id = None
-                for t in self.backend.list_tracks():
-                    caminho_db = t.get("path", "")
-                    caminho_db_normalizado = os.path.realpath(caminho_db) if os.path.exists(caminho_db) else caminho_db
-                    if caminho_normalizado == caminho_db_normalizado:
-                        track_id = t["id"]
-                        break
-                _logger.info(
-                    "Tocar: caminho_normalizado=%s, track_id=%s", caminho_normalizado, track_id
-                )
-                if track_id is not None:
-                    stems = self.backend.get_stems(track_id)
-                    _logger.info("Stens encontrados para track_id %s: %s", track_id, stems)
-                    if stems:
-                        self.tela_inicio.definir_mixer(stems)
-                        volumes_iniciais = {
-                            s.get("kind"): 1.0
-                            for s in stems
-                            if s.get("kind") in ("vocals", "drums", "bass", "other")
-                        }
-                        self.tela_inicio.definir_volumes_stems(volumes_iniciais)
-                        _logger.info("Mixer habilitado na tela Player para faixa com stems")
-                    else:
-                        self.tela_inicio.definir_mixer(None)
-                        _logger.info("Sem stems para este track, mixer desabilitado")
-                else:
-                    # Tenta buscar por caminho direto no banco de stems
-                    stems = self.backend.get_stems_por_caminho(caminho)
-                    if stems:
-                        self.tela_inicio.definir_mixer(stems)
-                        volumes_iniciais = {
-                            s.get("kind"): 1.0
-                            for s in stems
-                            if s.get("kind") in ("vocals", "drums", "bass", "other")
-                        }
-                        self.tela_inicio.definir_volumes_stems(volumes_iniciais)
-                        _logger.info("Mixer habilitado via get_stems_por_caminho")
-                    else:
-                        self.tela_inicio.definir_mixer(None)
-                        _logger.info("Nenhum stem encontrado, mixer desabilitado")
+                            class _Analise:
+                                def __init__(self, bpm, key):
+                                    self.bpm = bpm
+                                    self.key = key
+
+                            analise_atual = _Analise(
+                                row.get("bpm"),
+                                row.get("key"),
+                            )
+                    except Exception:  # pragma: no cover
+                        _logger.debug("Nao foi possível ler analise da faixa", exc_info=True)
+                self.barra_player.definir_analise(analise_atual)
             except PlaybackError as e:
                 from .ui.widgets.dialogs import error
 
@@ -430,10 +480,51 @@ class XAppStudioBassWindow(XApp.GtkWindow):
                 _logger.exception("Erro ao tocar música")
 
     def _ao_separar_musica(self, caminho: str) -> None:
+        """Inicia a separação de stems da faixa informada, utilizando o
+        modelo e o dispositivo definidos em Configurações → Separação.
+
+        Não navega para uma tela separada: a separação ocorre na tela
+        unificada Separar Stems, exibindo o status na própria interface.
+        """
         _logger.info("Separar: %s", caminho)
-        self.navegar_para(TELA_STEMS)
-        self.tela_stems.cmb_faixa.append(caminho, caminho.split("/")[-1])
-        self.tela_stems.cmb_faixa.set_active_id(caminho)
+        if not self.backend:
+            return
+
+        # Encontra o track_id pelo caminho
+        track_id = None
+        for t in self.backend.list_tracks():
+            if t.get("path") == caminho:
+                track_id = t["id"]
+                break
+
+        if track_id is None:
+            # Faixa não está na biblioteca: importa automaticamente antes
+            # de separar, para que o usuário não precise adicionar manualmente.
+            try:
+                importados = self.backend.import_local_files([caminho])
+            except Exception as e:  # pragma: no cover
+                from .ui.widgets.dialogs import error
+
+                error(self, "Erro ao importar faixa", str(e))
+                return
+            if not importados:
+                self.tela_stems.definir_estado("Não foi possível importar a faixa.")
+                return
+            track_id = importados[0]
+
+        # Obtém modelo e dispositivo das configurações (Configurações → Separação)
+        modelo = self.backend.settings.get("separation-model") or "htdemucs"
+        dispositivo = self.backend.settings.get("separation-device") or "auto"
+
+        tarefa = self.backend.separate(track_id, modelo, dispositivo)
+        self._task_separacao_atual = tarefa.id
+        self._track_separando = track_id
+
+        # Atualiza status na tela Player (tela unificada)
+        self.tela_stems.definir_estado(
+            f"Separando com {modelo} em {dispositivo}…", 0
+        )
+        # Não navega para a tela Separar Stems — a separação ocorre na tela unificada
 
     def _ao_excluir_musica(self, caminho: str) -> None:
         _logger.info("Excluir: %s", caminho)
@@ -468,12 +559,36 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         _logger.info("Volume stem %s: %s", stem, volume)
         if self.backend:
             try:
-                self.backend.mixer.set_volume(stem, volume)
+                self.backend.player.set_stem_volume(stem, volume)
             except Exception:  # pragma: no cover
                 _logger.exception("Erro ao definir volume do stem %s", stem)
 
+    def _ao_mudar_mudo_stem_stems(self, stem: str, mudo: bool) -> None:
+        """Atualiza o mudo de um stem no mixer de servico."""
+        _logger.info("Mudo stem %s: %s", stem, mudo)
+        if self.backend:
+            try:
+                self.backend.player.set_stem_mute(stem, mudo)
+            except Exception:  # pragma: no cover
+                _logger.exception("Erro ao definir mudo do stem %s", stem)
+
+    def _ao_mudar_solo_stem_stems(self, stem: str, solo: bool) -> None:
+        """Atualiza o solo de um stem no mixer de servico."""
+        _logger.info("Solo stem %s: %s", stem, solo)
+        if self.backend:
+            try:
+                self.backend.player.set_stem_solo(stem, solo)
+            except Exception:  # pragma: no cover
+                _logger.exception("Erro ao definir solo do stem %s", stem)
+
     def _ao_mudar_volume_stem(self, stem: str, volume: float) -> None:
+        """Atualiza o volume de um stem no mixer da tela Player."""
         _logger.info("Volume stem %s: %s", stem, volume)
+        if self.backend:
+            try:
+                self.backend.player.set_stem_volume(stem, volume)
+            except Exception:  # pragma: no cover
+                _logger.exception("Erro ao definir volume do stem %s", stem)
 
     def _ao_converter(self, url: str, fmt: str) -> None:
         _logger.info("Converter: %s -> %s", url, fmt)
@@ -517,49 +632,85 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         if pasta:
             self.tela_conversor.definir_destino(pasta)
 
-    def _ao_separar(self, modelo: str, dispositivo: str) -> None:
-        _logger.info("Separar stems: modelo=%s dispositivo=%s", modelo, dispositivo)
-        if self.backend:
-            # Encontra a faixa selecionada na tela de stems
-            iter_ = self.tela_stems.cmb_faixa.get_active_iter()
-            if iter_ is None:
-                self.tela_stems.definir_estado("Selecione uma faixa primeiro.")
-                return
-            caminho = self.tela_stems.cmb_faixa.get_active_id()
-            if not caminho:
-                self.tela_stems.definir_estado("Selecione uma faixa primeiro.")
-                return
-            # Encontra o track_id pelo caminho
-            track_id = None
-            for t in self.backend.list_tracks():
-                if t.get("path") == caminho:
-                    track_id = t["id"]
-                    break
-            if track_id is None:
-                # Faixa nao esta na biblioteca: importa automaticamente antes
-                # de separar, para que o usuario nao precise adicionar manualmente.
-                try:
-                    importados = self.backend.import_local_files([caminho])
-                except Exception as e:  # pragma: no cover
-                    from .ui.widgets.dialogs import error
+    def _ao_separar(self, modelo: str | None = None, dispositivo: str | None = None) -> None:
+        """Callback legado da tela Separar Stems.
 
-                    error(self, "Erro ao importar faixa", str(e))
-                    return
-                if not importados:
-                    self.tela_stems.definir_estado("Nao foi possível importar a faixa.")
-                    return
-                track_id = importados[0]
-            tarefa = self.backend.separate(track_id, modelo, dispositivo)
-            self._task_separacao_atual = tarefa.id
-            self._track_separando = track_id
-            self.tela_stems.iniciar()
-            self.tela_stems.definir_estado(f"Separando com {modelo} em {dispositivo}…", 0)
+        Após a unificação, a separação é iniciada pela tela Player via
+        _ao_separar_musica(), que utiliza o modelo e dispositivo das
+        Configurações → Separação. A tela Separar Stems não possui mais
+        seletor de faixa, modelo ou dispositivo.
+        """
+        _logger.info(
+            "Separar stems (legado): modelo=%s dispositivo=%s", modelo, dispositivo
+        )
+        if self.backend:
+            self.tela_stems.definir_estado(
+                "A separação é iniciada pela tela Player (playlist)."
+            )
 
     def _ao_cancelar_separacao(self) -> None:
         _logger.info("Cancelar separação")
 
     def _ao_tocar_stem(self, caminho: str) -> None:
+        """Toca um stem selecionado na tela Separar Stems e habilita o mixer.
+
+        Carrega todos os stems da faixa (cada um em seu próprio pipeline
+        GStreamer) para reprodução sincronizada, e habilita o mixer na
+        tela Player.
+        """
         _logger.info("Tocar stem: %s", caminho)
+        if self.backend and hasattr(self.backend, "player"):
+            try:
+                # Salva o caminho da faixa atual para persistir o mixer
+                self._caminho_faixa_atual = caminho
+
+                # Encontra o track ao qual este stem pertence (busca por caminho
+                # de stem em todas as faixas da biblioteca).
+                track_id = None
+                for t in self.backend.list_tracks():
+                    for s in self.backend.get_stems(t["id"]):
+                        if s.get("path") == caminho:
+                            track_id = t["id"]
+                            break
+                    if track_id is not None:
+                        break
+
+                stems_carregados = False
+                if track_id is not None:
+                    # Carrega todos os stems da faixa (reprodução sincronizada)
+                    stems_carregados = self.backend.load_stems_for_track(track_id)
+                else:
+                    # Fallback: toca apenas o stem selecionado (arquivo único)
+                    self.backend.player.load(caminho)
+                    self.backend.player.play()
+                    stems_carregados = True
+
+                if stems_carregados and track_id is not None:
+                    self.backend.player.play()
+
+                nome = Path(caminho).name
+                self.barra_player.definir_faixa(nome)
+                self.barra_player.definir_estado("playing")
+                self.barra_player.definir_carregado(True)
+
+                # Habilita o mixer se houver stems para esta faixa (na tela Separar Stems)
+                if track_id is not None:
+                    stems = self.backend.get_stems(track_id)
+                    if stems:
+                        self.tela_stems.definir_mixer(stems)
+                        volumes_iniciais = {
+                            s.get("kind"): 1.0
+                            for s in stems
+                            if s.get("kind") in ("vocals", "drums", "bass", "other")
+                        }
+                        self.tela_stems.definir_volumes_stems(volumes_iniciais)
+                        _logger.info("Mixer habilitado para stem: %s", caminho)
+            except PlaybackError as e:
+                from .ui.widgets.dialogs import error
+
+                error(self, "Erro ao tocar stem", e.user_message or str(e), e.detail)
+            except Exception:  # pragma: no cover
+                _logger.exception("Erro ao tocar stem")
 
     # --- Player (callbacks da PlayerBar -> backend.player) ---
     def _ao_play_pause(self) -> None:
@@ -770,12 +921,9 @@ class XAppStudioBassWindow(XApp.GtkWindow):
         if not self.backend:
             return
         try:
-            from .infrastructure.dependencies import ComponentInstaller
-
-            instalador = ComponentInstaller(self.backend.caminhos)
-            instalador.uninstall_component(nome)
+            self.backend.remove_component(nome)
             # Atualiza a tabela de componentes
-            deps = instalador.all_status()
+            deps = self.backend.component_status()
             self.tela_configuracoes.mostrar_dependencias(deps)
         except Exception as e:  # pragma: no cover
             _logger.exception("Erro ao remover componente %s", nome)
@@ -809,6 +957,7 @@ class XAppStudioBassWindow(XApp.GtkWindow):
             self.tela_stems.definir_estado(message, int(progress))
         if task_id == self._task_separacao_atual:
             self.tela_stems.definir_estado(message, int(progress))
+            self.tela_stems.definir_estado(message, int(progress))
 
     def _ao_task_finished(self, task_id: int, state: str) -> None:
         self.tela_conversor.finalizar_tarefa(task_id, state)
@@ -828,19 +977,21 @@ class XAppStudioBassWindow(XApp.GtkWindow):
                 else "Falha ao instalar o componente de separação."
             )
         if task_id == self._task_separacao_atual:
-            self.tela_stems.finalizar()
+            self.tela_stems.definir_estado("")
             if state == "succeeded" and self.backend and self._track_separando is not None:
                 try:
                     stems = self.backend.get_stems(self._track_separando)
                     _logger.info("Stems encontrados: %s", stems)
-                    # Carrega o mixer na tela Player (HomeView), nao na tela Separar Stems
-                    self.tela_inicio.definir_mixer(stems)
+                    # Mostra os arquivos gerados na tela Separar Stems
+                    self.tela_stems.mostrar_stems(stems)
+                    # Carrega o mixer na tela Separar Stems
+                    self.tela_stems.definir_mixer(stems)
                     volumes_iniciais = {
                         s.get("kind"): 1.0
                         for s in stems
                         if s.get("kind") in ("vocals", "drums", "bass", "other")
                     }
-                    self.tela_inicio.definir_volumes_stems(volumes_iniciais)
+                    self.tela_stems.definir_volumes_stems(volumes_iniciais)
                     self.tela_stems.definir_estado(
                         f"Separacao concluída: {len(stems)} stems prontos."
                     )
@@ -857,7 +1008,7 @@ class XAppStudioBassWindow(XApp.GtkWindow):
             try:
                 tracks = self.backend.list_tracks()
                 self.tela_biblioteca.mostrar_musicas(tracks)
-                self.tela_inicio.mostrar_musicas(
+                self.tela_stems.mostrar_musicas(
                     [(t.get("title", ""), t.get("path", "")) for t in tracks]
                 )
             except Exception:
@@ -868,21 +1019,43 @@ class XAppStudioBassWindow(XApp.GtkWindow):
             try:
                 tracks = self.backend.list_tracks()
                 self.tela_biblioteca.mostrar_musicas(tracks)
-                self.tela_inicio.mostrar_musicas(
+                self.tela_stems.mostrar_musicas(
                     [(t.get("title", ""), t.get("path", "")) for t in tracks]
                 )
+                # Atualiza a analise na barra do player se a faixa atual mudou no banco
+                self._atualizar_analise_barra_player()
             except Exception:
                 pass
+
+    def _atualizar_analise_barra_player(self) -> None:
+        """Atualiza o BPM/tom na barra do player para a faixa atualmente tocando."""
+        if not self.backend or not self._caminho_faixa_atual:
+            return
+        try:
+            for t in self.backend.list_tracks():
+                caminho_db = t.get("path", "")
+                caminho_nome = Path(self._caminho_faixa_atual).name
+                if caminho_db == self._caminho_faixa_atual or Path(caminho_db).name == caminho_nome:
+                    if t.get("bpm") or t.get("key"):
+
+                        class _Analise:
+                            def __init__(self, bpm, key):
+                                self.bpm = bpm
+                                self.key = key
+
+                        self.barra_player.definir_analise(
+                            _Analise(t.get("bpm"), t.get("key"))
+                        )
+                    break
+        except Exception:  # pragma: no cover
+            _logger.debug("Nao foi possível atualizar analise na barra do player", exc_info=True)
 
     def _ao_dependency_changed(self, component: str = "") -> None:
         """Atualiza a tabela de componentes após instalação/remoção."""
         if not self.backend:
             return
         try:
-            from .infrastructure.dependencies import ComponentInstaller
-
-            instalador = ComponentInstaller(self.backend.caminhos)
-            deps = instalador.all_status()
+            deps = self.backend.component_status()
             self.tela_configuracoes.mostrar_dependencias(deps)
             self._atualizar_disponibilidade_stems()
         except Exception:  # pragma: no cover

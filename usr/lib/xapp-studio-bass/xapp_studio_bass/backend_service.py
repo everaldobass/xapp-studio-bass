@@ -6,7 +6,6 @@ conversao, analise, separacao e player.
 
 from __future__ import annotations
 
-import os
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -342,15 +341,96 @@ class BackendService:
         """Retorna os stems de uma faixa (kind, path, model, created_at)."""
         return self._db.list_stems(track_id)
 
+    @staticmethod
+    def _normalizar_caminho(caminho: str) -> str:
+        """Normaliza um caminho para comparacao robusta.
+
+        Expande ~, resolve caminhos relativos, normaliza separadores
+        e retorna o caminho absoluto em lowercase para comparacao.
+        """
+        try:
+            p = Path(caminho).expanduser()
+            if not p.is_absolute():
+                p = Path.cwd() / p
+            return str(p.resolve()).lower()
+        except Exception:
+            # Fallback: apenas normaliza separadores e lowercase
+            return str(Path(caminho)).lower()
+
     def get_stems_por_caminho(self, caminho: str) -> list[dict]:
-        """Busca stems de uma faixa pelo caminho do arquivo."""
-        caminho_normalizado = os.path.realpath(caminho) if os.path.exists(caminho) else caminho
+        """Busca stems de uma faixa pelo caminho do arquivo.
+
+        Tenta comparacao exata, por caminho normalizado e por nome do arquivo.
+        """
+        caminho_normalizado = self._normalizar_caminho(caminho)
+        caminho_nome = Path(caminho).name.lower()
+
         for t in self.list_tracks():
             caminho_db = t.get("path", "")
-            caminho_db_normalizado = os.path.realpath(caminho_db) if os.path.exists(caminho_db) else caminho_db
-            if caminho_normalizado == caminho_db_normalizado:
+
+            # Tentativa 1: comparacao exata
+            if caminho_db == caminho:
                 return self.get_stems(t["id"])
+
+            # Tentativa 2: comparacao por caminho normalizado (resolvido)
+            try:
+                if self._normalizar_caminho(caminho_db) == caminho_normalizado:
+                    return self.get_stems(t["id"])
+            except Exception:
+                pass
+
+            # Tentativa 3: comparacao por nome do arquivo (case-insensitive)
+            if Path(caminho_db).name.lower() == caminho_nome:
+                return self.get_stems(t["id"])
+
         return []
+
+    def detectar_stems_em_disco(self, caminho_origem: str) -> list[dict]:
+        """Detecta arquivos de stem em disco para uma faixa original.
+
+        Procura na pasta MUSIC_DIR/stems/<nome_faixa>/<modelo>/<stem>.wav.
+        Retorna lista de dicts com kind e path para cada stem encontrado.
+        """
+        stems: list[dict] = []
+        try:
+            caminho_path = Path(caminho_origem)
+            nome_faixa = caminho_path.stem
+            stems_dir = self.caminhos.MUSIC_DIR / "stems"
+
+            if not stems_dir.is_dir():
+                return stems
+
+            # Modelos conhecidos (mesmos usados na tela de separacao)
+            modelos = ("htdemucs", "htdemucs_ft", "mdx_extra")
+            kinds = ("vocals", "drums", "bass", "other")
+
+            for modelo in modelos:
+                pasta_modelo = stems_dir / nome_faixa / modelo
+                if not pasta_modelo.is_dir():
+                    continue
+
+                stems_encontrados = 0
+                for kind in kinds:
+                    arquivo_stem = pasta_modelo / f"{kind}.wav"
+                    if arquivo_stem.is_file():
+                        stems.append(
+                            {
+                                "kind": kind,
+                                "path": str(arquivo_stem),
+                                "model": modelo,
+                                "created_at": "",
+                            }
+                        )
+                        stems_encontrados += 1
+
+                # Se encontrou os 4 stems neste modelo, para de procurar
+                if stems_encontrados >= 4:
+                    break
+
+        except Exception:  # pragma: no cover
+            _logger.exception("Falha ao detectar stems em disco para %s", caminho_origem)
+
+        return stems
 
     def remove_track(self, track_id: int, delete_files: bool = False) -> None:
         self._db.remove_track(track_id, delete_files=delete_files)
@@ -362,6 +442,46 @@ class BackendService:
     @property
     def player(self) -> AudioPlayer:
         return self._player
+
+    def load_stems_for_track(self, track_id: int) -> bool:
+        """Carrega os stems de uma faixa no player de áudio.
+
+        Retorna True se os stems foram carregados, False caso contrário.
+        Quando stems são carregados, o player toca cada stem em um
+        pipeline GStreamer separado com controle independente de volume.
+        """
+        stems = self.get_stems(track_id)
+        if not stems:
+            return False
+        caminhos = {}
+        for s in stems:
+            kind = s.get("kind", "")
+            path = s.get("path", "")
+            if kind and path:
+                caminhos[kind] = path
+        if not caminhos:
+            return False
+        self._player.load_stems(caminhos)
+        return True
+
+    def load_stems_for_track_by_path(self, caminho: str) -> bool:
+        """Carrega os stems de uma faixa pelo caminho do arquivo.
+
+        Retorna True se os stems foram carregados, False caso contrário.
+        """
+        stems = self.get_stems_por_caminho(caminho)
+        if not stems:
+            return False
+        caminhos = {}
+        for s in stems:
+            kind = s.get("kind", "")
+            path = s.get("path", "")
+            if kind and path:
+                caminhos[kind] = path
+        if not caminhos:
+            return False
+        self._player.load_stems(caminhos)
+        return True
 
     def _ao_player_estado(self, estado: str) -> None:
         """Recebe mudança de estado do player e publica no bus."""
@@ -411,6 +531,12 @@ class BackendService:
         """Retorna o status detalhado de todos os componentes opcionais."""
         instalador = ComponentInstaller(self.caminhos)
         return instalador.all_status()
+
+    def remove_component(self, name: str) -> None:
+        """Remove um componente opcional (encapsula o instalador de infrastructure)."""
+        instalador = ComponentInstaller(self.caminhos)
+        instalador.uninstall_component(name)
+        self._bus.publish("dependency.changed", component=name)
 
 
 def safe_nome(titulo: str, artista: str | None) -> str:

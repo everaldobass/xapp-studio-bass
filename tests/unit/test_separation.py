@@ -89,9 +89,7 @@ def test_dispositivo_gpu_sem_cuda_levanta_erro(tmp_path, monkeypatch):
 
 
 def test_duracao_arquivo_inexistente(tmp_path):
-    """_duracao de arquivo inexistente retorna 0.0."""
-    from xapp_studio_bass.paths import Paths
+    """duracao_ffprobe de arquivo inexistente retorna 0.0."""
+    from xapp_studio_bass.infrastructure.files import duracao_ffprobe
 
-    caminhos = Paths(data_home=tmp_path / "data")
-    servico = SeparationService(paths=caminhos)
-    assert servico._duracao("/tmp/arquivo_inexistente.wav") == 0.0
+    assert duracao_ffprobe("/tmp/arquivo_inexistente.wav") == 0.0

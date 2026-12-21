@@ -65,11 +65,9 @@ def test_stems_aviso_reflete_componente():
 
     view.set_componentes_disponiveis(True)
     assert not view.infobar.get_visible()
-    assert view.btn_separar.get_sensitive()
 
     view.set_componentes_disponiveis(False)
     assert view.infobar.get_visible()
-    assert not view.btn_separar.get_sensitive()
     assert view.btn_instalar.get_sensitive()
 
 

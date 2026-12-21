@@ -20,7 +20,7 @@ from ..domain.errors import (
 )
 from ..domain.models import Stem, Track
 from ..infrastructure.database import Database
-from ..infrastructure.files import ensure_free_space, safe_filename
+from ..infrastructure.files import duracao_ffprobe, ensure_free_space, safe_filename
 from ..infrastructure.process import run_streaming
 from ..paths import build as build_paths
 
@@ -212,7 +212,7 @@ class SeparationService:
         for s in stems_result:
             caminho = s.get("path", "")
             if os.path.exists(caminho):
-                duracao = self._duracao(caminho)
+                duracao = duracao_ffprobe(caminho)
                 duracoes.append(duracao)
 
         if len(duracoes) >= 2:
@@ -252,30 +252,3 @@ class SeparationService:
     # ------------------------------------------------------------------
     # Utilitarios
     # ------------------------------------------------------------------
-    def _duracao(self, caminho: str) -> float:
-        """Retorna duracao do arquivo em segundos via ffprobe."""
-        import shutil
-
-        if not shutil.which("ffprobe"):
-            return 0.0
-        try:
-            resultado = subprocess.run(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-show_entries",
-                    "format=duration",
-                    "-of",
-                    "default=nw=1:nk=1",
-                    caminho,
-                ],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-            if resultado.returncode == 0 and resultado.stdout.strip():
-                return float(resultado.stdout.strip())
-        except Exception:
-            pass
-        return 0.0

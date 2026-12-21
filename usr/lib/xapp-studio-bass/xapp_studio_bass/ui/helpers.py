@@ -1,6 +1,7 @@
 """Utilitarios de UI (doc 06 - Interface GTK3 + XApp).
 
 Carregamento de .ui, ícones, formatacao de tempo.
+Diálogos e seletores de arquivo/pasta ficam em ui/widgets/dialogs.py.
 """
 
 from __future__ import annotations
@@ -37,73 +38,3 @@ def format_tempo(segundos: float | None) -> str:
     if h > 0:
         return f"{h:02d}:{m:02d}:{s:02d}"
     return f"{m:02d}:{s:02d}"
-
-
-def dialog_confirm(parent, titulo: str, mensagem: str) -> bool:
-    """Dialog de confirmacao Sim/Nao. Retorna True se o usuario confirmou."""
-    dialog = Gtk.MessageDialog(
-        transient_for=parent,
-        flags=0,
-        message_type=Gtk.MessageType.QUESTION,
-        buttons=Gtk.ButtonsType.YES_NO,
-        text=titulo,
-    )
-    dialog.format_secondary_text(mensagem)
-    resposta = dialog.run()
-    dialog.destroy()
-    return resposta == Gtk.ResponseType.YES
-
-
-def dialog_error(parent, titulo: str, mensagem: str, detalhe: str | None = None) -> None:
-    """Dialog de erro com opcao de ver detalhes."""
-    dialog = Gtk.MessageDialog(
-        transient_for=parent,
-        flags=0,
-        message_type=Gtk.MessageType.ERROR,
-        buttons=Gtk.ButtonsType.OK,
-        text=titulo,
-    )
-    dialog.format_secondary_text(mensagem)
-    if detalhe:
-        dialog.format_secondary_text(mensagem + "\n\n" + detalhe)
-    dialog.run()
-    dialog.destroy()
-
-
-def escolher_arquivo(parent, titulo: str, mult: bool = False) -> str | None:
-    """Seletor de arquivo para abrir. Retorna o caminho ou None."""
-    dialog = Gtk.FileChooserNative.new(
-        titulo,
-        parent,
-        Gtk.FileChooserAction.OPEN,
-        "_Cancelar",
-        "_Abrir",
-    )
-    dialog.set_select_multiple(mult)
-    resposta = dialog.run()
-    caminho = None
-    if resposta == Gtk.ResponseType.ACCEPT:
-        arquivo = dialog.get_file()
-        if arquivo is not None:
-            caminho = arquivo.get_path()
-    dialog.destroy()
-    return caminho
-
-
-def escolher_pasta(parent, titulo: str) -> str | None:
-    """Seletor de pasta. Retorna o caminho ou None."""
-    dialog = Gtk.FileChooserNative.new(
-        titulo,
-        parent,
-        Gtk.FileChooserAction.SELECT_FOLDER,
-        "_Cancelar",
-        "_Selecionar",
-    )
-    resposta = dialog.run()
-    caminho = None
-    if resposta == Gtk.ResponseType.ACCEPT:
-        arquivo = dialog.get_file()
-        if arquivo is not None:
-            caminho = arquivo.get_path()
-    dialog.destroy()
-    return caminho

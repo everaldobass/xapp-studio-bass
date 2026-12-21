@@ -42,6 +42,18 @@ Versão do pacote: xapp-studio-bass 1.0.0
 | Cache de análise (mtime/tamanho/versão) | Não reanalisa arquivo inalterado | ✅ Passou | `AnalysisService._chave_cache()` usa SHA1(caminho+tamanho+mtime_ns) |
 | Timer de progresso do player | Atualiza posição a cada 250 ms | ✅ Passou | `GLib.timeout_add(250, ...)` no `AudioPlayer._iniciar_timer` |
 | Tags via GStreamer bus | Título/artista/álbum aparecem no player | ✅ Passou | `_ao_tag()` lê `message::tag` e publica via `GLib.idle_add` |
+| Tela Separar Stems: lista de arquivos processados | Abaixo do botão Separar, fundo verde escuro, contorno azul/ciano, botão play | ✅ Passou | `Gtk.ListBox` com `_StemRow`, seleção única, styles CSS |
+| Tela Separar Stems: Mixer de stems | Título, 4 canais (vocals, drums, bass, other), Volume+Mute+Solo, slider verde | ✅ Passou | `MixerPanel` integrado na tela, canais independentes |
+| Tela Separar Stems: Status do processamento | Parte inferior esquerda: Aguardando/Processando/Concluído/Erro | ✅ Passou | `lbl_estado` atualizado via `definir_estado()` e EventBus |
+| Slider verde para nível de volume | Cor de destaque no mixer | ✅ Passou | CSS `mixer-row scale highlight` com cor #4caf50 |
+| Controles Mudo e Solo por stem | Botões M e S em cada canal do mixer | ✅ Passou | `MixerService.set_mute()` e `set_solo()` implementados |
+| Seleção de arquivo na lista | Seleciona um stem da lista para tocar/editar | ✅ Passou | `Gtk.ListBox` com `SelectionMode.SINGLE` |
+| Mixer habilitado ao tocar música com stems | Controles de Vocais, Bateria, Baixo, Outros ativos | ✅ Passou | `AudioPlayer.load_stems()` carrega cada stem em pipeline GStreamer separado |
+| Volume individual por stem | Slider controla volume de cada stem independentemente | ✅ Passou | `AudioPlayer.set_stem_volume()` ajusta volume de cada pipeline |
+| Mudo individual por stem | Botão M silencia cada stem independentemente | ✅ Passou | `AudioPlayer.set_stem_mute()` silencia cada pipeline |
+| Solo individual por stem | Botão S isola cada stem independentemente | ✅ Passou | `AudioPlayer.set_stem_solo()` isola cada pipeline |
+| Volume total da música | Barra do player controla volume geral | ✅ Passou | `AudioPlayer.set_volume()` controla volume do pipeline único |
+| Sincronização Player ↔ Mixer | Tocar música com stems habilita mixer automaticamente | ✅ Passou | `_ao_tocar_musica()` chama `load_stems_for_track()` e `definir_mixer()` |
 | Biblioteca → "Abrir pasta" | Abre gerenciador padrão | ✅ Passou | `Gtk.show_uri_on_window` com URI `file://`; fallback para `Gio.AppInfo` |
 | Biblioteca → "Adicionar arquivo…" | Áudio local entra na biblioteca | ✅ Passou | `LibraryService.import_file()` lê tags/duração e publica `library.changed` |
 | Botao direito em um MP3 no Nemo | Acoes do Studio Convert aparecem | ✅ Passou | 3 nemo_actions instalados |

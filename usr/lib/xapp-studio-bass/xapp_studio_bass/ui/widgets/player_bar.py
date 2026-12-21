@@ -47,6 +47,7 @@ class PlayerBar(Gtk.Box):
             "media-skip-backward-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_anterior.set_tooltip_text("Faixa anterior")
+        self.btn_anterior.get_style_context().add_class("transport-btn")
         self.btn_anterior.connect("clicked", self._clicar_anterior)
         self.pack_start(self.btn_anterior, False, False, 0)
 
@@ -54,7 +55,7 @@ class PlayerBar(Gtk.Box):
             "media-playback-start-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_play.set_tooltip_text("Tocar / Pausar")
-        self.btn_play.get_style_context().add_class("suggested-action")
+        self.btn_play.get_style_context().add_class("play-btn")
         self.btn_play.connect("clicked", self._clicar_tocar)
         self.pack_start(self.btn_play, False, False, 0)
 
@@ -62,6 +63,7 @@ class PlayerBar(Gtk.Box):
             "media-skip-forward-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_proximo.set_tooltip_text("Próxima faixa")
+        self.btn_proximo.get_style_context().add_class("transport-btn")
         self.btn_proximo.connect("clicked", self._clicar_proximo)
         self.pack_start(self.btn_proximo, False, False, 0)
 
@@ -76,6 +78,7 @@ class PlayerBar(Gtk.Box):
         self.lbl_faixa.set_valign(Gtk.Align.CENTER)
         self.lbl_faixa.set_ellipsize(Pango.EllipsizeMode.END)
         self.lbl_faixa.set_max_width_chars(32)
+        self.lbl_faixa.get_style_context().add_class("lbl-faixa")
         self.pack_start(self.lbl_faixa, True, True, 0)
 
         # --- Barra de progresso ---
@@ -85,14 +88,17 @@ class PlayerBar(Gtk.Box):
         self.scale_posicao.set_size_request(120, -1)
         self.scale_posicao.set_draw_value(False)
         self.scale_posicao.connect("value-changed", self._ao_buscar_escala)
+        self.scale_posicao.get_style_context().add_class("player-scale")
         self.pack_start(self.scale_posicao, True, True, 0)
 
         self.lbl_tempo_atual = Gtk.Label(label="--:--")
         self.lbl_tempo_atual.set_width_chars(5)
+        self.lbl_tempo_atual.get_style_context().add_class("lbl-faixa-dim")
         self.pack_start(self.lbl_tempo_atual, False, False, 0)
 
         self.lbl_tempo_total = Gtk.Label(label="--:--")
         self.lbl_tempo_total.set_width_chars(5)
+        self.lbl_tempo_total.get_style_context().add_class("lbl-faixa-dim")
         self.pack_start(self.lbl_tempo_total, False, False, 0)
 
         # --- Volume ---
@@ -100,6 +106,7 @@ class PlayerBar(Gtk.Box):
             "audio-volume-high-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_mudo.set_tooltip_text("Mudo")
+        self.btn_mudo.get_style_context().add_class("extra-btn")
         self.btn_mudo.connect("clicked", self._clicar_mudo)
         self.pack_start(self.btn_mudo, False, False, 0)
 
@@ -108,11 +115,13 @@ class PlayerBar(Gtk.Box):
         self.scale_volume.set_hexpand(False)
         self.scale_volume.set_size_request(100, -1)
         self.scale_volume.connect("value-changed", self._ao_mudar_volume_escala)
+        self.scale_volume.get_style_context().add_class("volume-scale")
         self.pack_start(self.scale_volume, False, False, 0)
 
         # --- BPM / Tom ---
         self.lbl_analise = Gtk.Label(label="")
         self.lbl_analise.set_halign(Gtk.Align.END)
+        self.lbl_analise.get_style_context().add_class("lbl-faixa-dim")
         self.pack_start(self.lbl_analise, False, False, 0)
 
         # --- Botões extras ---
@@ -120,12 +129,14 @@ class PlayerBar(Gtk.Box):
             "audio-x-generic-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_mixer.set_tooltip_text("Abrir mixer de stems")
+        self.btn_mixer.get_style_context().add_class("extra-btn")
         self.pack_start(self.btn_mixer, False, False, 0)
 
         self.btn_copia = Gtk.Button.new_from_icon_name(
             "document-save-as-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_copia.set_tooltip_text("Salvar cópia")
+        self.btn_copia.get_style_context().add_class("extra-btn")
         self.btn_copia.connect("clicked", self._clicar_copia)
         self.pack_start(self.btn_copia, False, False, 0)
 
@@ -133,6 +144,7 @@ class PlayerBar(Gtk.Box):
             "view-paging-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_fila.set_tooltip_text("Abrir fila / biblioteca")
+        self.btn_fila.get_style_context().add_class("extra-btn")
         self.btn_fila.connect("clicked", self._clicar_fila)
         self.pack_start(self.btn_fila, False, False, 0)
 
@@ -140,6 +152,7 @@ class PlayerBar(Gtk.Box):
             "emblem-favorite-symbolic", Gtk.IconSize.SMALL_TOOLBAR
         )
         self.btn_favorito.set_tooltip_text("Favorito")
+        self.btn_favorito.get_style_context().add_class("extra-btn")
         self.btn_favorito.connect("clicked", self._clicar_favorito)
         self.pack_start(self.btn_favorito, False, False, 0)
 
@@ -248,6 +261,10 @@ class PlayerBar(Gtk.Box):
     def definir_favorito(self, favorito: bool) -> None:
         icon = "emblem-favorite" if favorito else "emblem-favorite-symbolic"
         self._set_icon(self.btn_favorito, icon)
+        if favorito:
+            self.btn_favorito.get_style_context().add_class("btn-favorito-ativo")
+        else:
+            self.btn_favorito.get_style_context().remove_class("btn-favorito-ativo")
 
     def definir_navegacao(self, tem_anterior: bool, tem_proximo: bool) -> None:
         self.btn_anterior.set_sensitive(tem_anterior and self._carregado)

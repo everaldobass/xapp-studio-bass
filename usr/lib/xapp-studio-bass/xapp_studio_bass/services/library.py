@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
 from ..infrastructure.database import Database
+from ..infrastructure.files import duracao_ffprobe
 
 
 class LibraryService:
@@ -36,30 +36,6 @@ class LibraryService:
             return str(valor)
         return None
 
-    @staticmethod
-    def _duracao_ffprobe(caminho: Path) -> float | None:
-        try:
-            resultado = subprocess.run(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-show_entries",
-                    "format=duration",
-                    "-of",
-                    "default=nw=1:nk=1",
-                    str(caminho),
-                ],
-                capture_output=True,
-                text=True,
-                timeout=15,
-            )
-            if resultado.returncode == 0 and resultado.stdout.strip():
-                return float(resultado.stdout.strip())
-        except (OSError, ValueError, subprocess.SubprocessError):
-            pass
-        return None
-
     def import_file(self, caminho: str) -> int:
         """Adiciona um arquivo de áudio local à biblioteca (sem converter)."""
         caminho_path = Path(caminho).expanduser()
@@ -87,8 +63,8 @@ class LibraryService:
             pass
 
         if not meta.get("duration_s"):
-            duracao = self._duracao_ffprobe(caminho_path)
-            if duracao is not None:
+            duracao = duracao_ffprobe(caminho_path)
+            if duracao:
                 meta["duration_s"] = duracao
 
         return self._db.add_track(meta)

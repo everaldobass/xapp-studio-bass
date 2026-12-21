@@ -37,6 +37,8 @@ class HomeView(Gtk.Box):
         self.ao_abrir_arquivo = callbacks.get("ao_abrir_arquivo")
         self.ao_analisar = callbacks.get("ao_analisar")
         self.ao_mudar_volume_stem = callbacks.get("ao_mudar_volume_stem")
+        self.ao_mudar_mudo_stem = callbacks.get("ao_mudar_mudo_stem")
+        self.ao_mudar_solo_stem = callbacks.get("ao_mudar_solo_stem")
 
         # --- Área rolável com a playlist ---
         scrolled = Gtk.ScrolledWindow()
@@ -55,11 +57,19 @@ class HomeView(Gtk.Box):
         self.lbl_vazio.get_style_context().add_class("dim-label")
         self.pack_start(self.lbl_vazio, False, False, 0)
 
+        # --- Status de processamento (separação de stems) ---
+        self.lbl_estado = Gtk.Label(label="")
+        self.lbl_estado.set_halign(Gtk.Align.START)
+        self.lbl_estado.get_style_context().add_class("status-processamento")
+        self.pack_start(self.lbl_estado, False, False, 0)
+
         # --- Mixer fixo no rodapé (sempre visível, habilitado apenas após separação) ---
         from ..widgets.mixer_panel import MixerPanel
 
         self.mixer = MixerPanel(
             ao_mudar_volume_stem=self.ao_mudar_volume_stem,
+            ao_mudar_mudo_stem=self.ao_mudar_mudo_stem,
+            ao_mudar_solo_stem=self.ao_mudar_solo_stem,
         )
         # Mixer sempre visível; inicialmente desabilitado até haver stems separados
         self.mixer.set_visivel(True)
@@ -137,6 +147,13 @@ class HomeView(Gtk.Box):
 
     def definir_analise(self, analise) -> None:
         pass
+
+    def definir_estado(self, mensagem: str, progresso: int | None = None) -> None:
+        """Atualiza o status do processamento de separação na tela Player."""
+        if progresso is not None:
+            self.lbl_estado.set_text(f"{mensagem} ({progresso}%)")
+        else:
+            self.lbl_estado.set_text(mensagem)
 
     def definir_mixer(self, stems) -> None:
         """Habilita ou desabilita o mixer conforme houver stems separados."""

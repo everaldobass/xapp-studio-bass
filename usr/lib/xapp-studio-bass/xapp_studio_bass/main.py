@@ -76,7 +76,11 @@ class XAppStudioBassApplication(Gtk.Application):
     def _load_css(self) -> None:
         """Aplica o CSS da aplicação (layout do player/mixer/sidebar)."""
         try:
-            arquivo = self.caminhos.DATA_DIR / "xapp-studio-bass.css"
+            # Caminho do CSS compartilhado no sistema
+            arquivo = Path("/usr/share/xapp-studio-bass/xapp-studio-bass.css")
+            if not arquivo.is_file():
+                # Fallback: tentar caminho local do repositorio em desenvolvimento
+                arquivo = self.caminhos.DATA_DIR / "xapp-studio-bass.css"
             if not arquivo.is_file():
                 _logger.debug("CSS não encontrado: %s", arquivo)
                 return

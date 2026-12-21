@@ -14,7 +14,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from ..domain.errors import ConversionError, DependencyMissingError, IntegrityError
-from ..infrastructure.files import ensure_free_space, unique_path
+from ..infrastructure.files import duracao_ffprobe, ensure_free_space, unique_path
 from ..infrastructure.process import run_streaming
 from ..paths import build as build_paths
 
@@ -49,34 +49,6 @@ class ConverterService:
     # ------------------------------------------------------------------
     def is_available(self) -> bool:
         return shutil.which("ffmpeg") is not None and shutil.which("ffprobe") is not None
-
-    # ------------------------------------------------------------------
-    # Duração do arquivo de entrada
-    # ------------------------------------------------------------------
-    def _duracao(self, caminho: str) -> float:
-        if not shutil.which("ffprobe"):
-            return 0.0
-        try:
-            resultado = subprocess.run(
-                [
-                    "ffprobe",
-                    "-v",
-                    "error",
-                    "-show_entries",
-                    "format=duration",
-                    "-of",
-                    "default=nw=1:nk=1",
-                    caminho,
-                ],
-                capture_output=True,
-                text=True,
-                timeout=30,
-            )
-            if resultado.returncode == 0 and resultado.stdout.strip():
-                return float(resultado.stdout.strip())
-        except Exception:
-            pass
-        return 0.0
 
     # ------------------------------------------------------------------
     # Conversão
@@ -126,7 +98,7 @@ class ConverterService:
         tamanho_origem = os.path.getsize(origem) if os.path.exists(origem) else 0
         ensure_free_space(destino_path.parent, tamanho_origem * 3)
 
-        duracao_entrada = self._duracao(origem)
+        duracao_entrada = duracao_ffprobe(origem)
 
         cmd = [
             "ffmpeg",
@@ -212,8 +184,8 @@ class ConverterService:
     # ------------------------------------------------------------------
     def _verificar_integridade(self, origem: str, saida: str) -> None:
         """Verifica duração e decodificação do arquivo convertido."""
-        duracao_entrada = self._duracao(origem)
-        duracao_saida = self._duracao(saida)
+        duracao_entrada = duracao_ffprobe(origem)
+        duracao_saida = duracao_ffprobe(saida)
 
         if duracao_entrada > 0:
             diferenca = abs(duracao_saida - duracao_entrada)

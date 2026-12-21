@@ -41,12 +41,6 @@ class MixerPanel(Gtk.Box):
 
         self.canais: dict[str, dict] = {}
 
-        # Título
-        lbl_titulo = Gtk.Label(label="Mixer de stems")
-        lbl_titulo.set_halign(Gtk.Align.START)
-        lbl_titulo.get_style_context().add_class("title")
-        self.pack_start(lbl_titulo, False, False, 0)
-
         for kind, nome in STEMS:
             canal = self._criar_canal(kind, nome)
             self.canais[kind] = canal
@@ -63,6 +57,7 @@ class MixerPanel(Gtk.Box):
         lbl_nome.set_width_chars(10)
         lbl_nome.set_halign(Gtk.Align.START)
         lbl_nome.set_valign(Gtk.Align.CENTER)
+        lbl_nome.get_style_context().add_class("mixer-label")
         linha.pack_start(lbl_nome, False, False, 0)
 
         scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 1.5, 0.01)
@@ -72,6 +67,7 @@ class MixerPanel(Gtk.Box):
         scale.set_valign(Gtk.Align.CENTER)
         scale.set_draw_value(False)
         scale.set_size_request(120, -1)
+        scale.get_style_context().add_class("mixer-scale")
         handler = scale.connect(
             "value-changed", lambda s, k=kind: self._ao_volume(k, s.get_value(), s)
         )
@@ -81,17 +77,20 @@ class MixerPanel(Gtk.Box):
         lbl_valor.set_width_chars(5)
         lbl_valor.set_halign(Gtk.Align.END)
         lbl_valor.set_valign(Gtk.Align.CENTER)
+        lbl_valor.get_style_context().add_class("mixer-value")
         linha.pack_start(lbl_valor, False, False, 0)
 
         btn_mudo = Gtk.ToggleButton(label="M")
         btn_mudo.set_tooltip_text(f"Mudo: {nome}")
         btn_mudo.set_valign(Gtk.Align.CENTER)
+        btn_mudo.get_style_context().add_class("mixer-btn-m")
         btn_mudo.connect("toggled", lambda b, k=kind: self._ao_mudo(k, b.get_active()))
         linha.pack_start(btn_mudo, False, False, 0)
 
         btn_solo = Gtk.ToggleButton(label="S")
         btn_solo.set_tooltip_text(f"Solo: {nome}")
         btn_solo.set_valign(Gtk.Align.CENTER)
+        btn_solo.get_style_context().add_class("mixer-btn-s")
         btn_solo.connect("toggled", lambda b, k=kind: self._ao_solo(k, b.get_active()))
         linha.pack_start(btn_solo, False, False, 0)
 
@@ -143,7 +142,7 @@ class MixerPanel(Gtk.Box):
         _logger.info(
             "MixerPanel.set_habilitado: %s, canais=%s", habilitado, list(self.canais.keys())
         )
-        for canal in self.canais.values():
+        for kind, canal in self.canais.items():
             canal["scale"].set_sensitive(habilitado)
             canal["btn_mudo"].set_sensitive(habilitado)
             canal["btn_solo"].set_sensitive(habilitado)

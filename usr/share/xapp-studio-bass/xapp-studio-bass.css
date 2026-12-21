@@ -1,60 +1,285 @@
-/* CSS do XApp Studio Bass (doc 06) */
+/* XApp Studio Bass - Especificação de Layout e UI */
+* {
+    font-family: "Ubuntu", sans-serif;
+}
 
-/* --- Estrutura raiz ---------------------------------------------------- */
-/* Sidebar de navegação: coluna esquerda com largura fixa. */
+/* ============================================================
+   Janela principal e fundo
+   ============================================================ */
+window {
+    background-color: #2B2B2D;
+    color: #FFFFFF;
+}
+
+/* ============================================================
+   Sidebar (menu lateral)
+   ============================================================ */
 .app-sidebar {
-    border-right: 1px solid @borders;
-    min-width: 190px;
+    background-color: #2B2B2D;
+    color: #B0B0B3;
 }
 
-/* Área principal: stack com rolagem interna, sem borda própria. */
-.content-area {
-    border: none;
+/* Item ativo: Separar Stems */
+.sidebar-item-active {
+    background-color: #35A849;
+    color: #FFFFFF;
+    border-radius: 6px;
 }
 
-/* --- Footer fixo do player --------------------------------------------- */
-/* Altura fixa: nunca estica junto com a área de conteúdo. */
-.player-bar {
-    border-top: 1px solid @borders;
-    min-height: 80px;
-    max-height: 88px;
-    padding: 2px 6px;
+/* ============================================================
+   Header Bar
+   ============================================================ */
+.header-bar {
+    background-color: #232325;
+    color: #FFFFFF;
 }
 
-.player-bar button {
-    min-width: 32px;
-    min-height: 32px;
+.header-search {
+    background-color: #38383A;
+    color: #FFFFFF;
+    border-radius: 4px;
+    border: 1px solid #4D4D4F;
+    padding: 4px 8px;
 }
 
-/* --- Mixer de stems (linhas horizontais) ------------------------------- */
-.mixer-panel {
-    border-top: 1px solid @borders;
+/* ============================================================
+   Cards (Playlist e Mixer)
+   ============================================================ */
+.card-playlist,
+.card-mixer {
+    background-color: #4D4D4F;
+    border-radius: 8px;
+    padding: 8px;
+}
+
+/* Título da seção fora do card */
+.titulo-secao {
+    color: #FFFFFF;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* Banner do título PlayList (largura fixa 60px, alinhado ao topo) */
+.banner-playlist {
+    color: #FFFFFF;
+    font-weight: bold;
+    font-size: 13px;
+    min-width: 60px;
+    max-width: 60px;
+    text-align: left;
+    padding-top: 4px;
+}
+
+/* ============================================================
+   Itens da Playlist (faixas de música)
+   ============================================================ */
+.playlist-item {
+    height: 60px;
+    border-radius: 6px;
+    margin: 4px 0;
+    padding: 6px;
+    color: #FFFFFF;
+}
+
+.playlist-item:selected {
+    background-color: #35A849;
+}
+
+/* ============================================================
+   Mixer de Stems (sem borda azul ciano)
+   ============================================================ */
+.mixer-container {
+    background-color: #333335;
+    border-radius: 8px;
+    padding: 8px;
+}
+
+.mixer-title {
+    color: #B0B0B3;
+    font-size: 12px;
+    font-weight: bold;
 }
 
 .mixer-row {
-    border: 1px solid @borders;
+    background-color: #333335;
     border-radius: 4px;
-    padding: 2px 6px;
-    margin: 1px 0;
+    margin: 2px 0;
+    padding: 4px 8px;
 }
 
-.mixer-row label {
-    min-height: 24px;
+.mixer-row:hover {
+    background-color: #4D4D4F;
 }
 
-/* --- Tarefas e estados ------------------------------------------------- */
-.task-row {
-    border: 1px solid shade(@bg_color, 0.85);
+.mixer-label {
+    color: #FFFFFF;
+    font-size: 12px;
+    min-width: 80px;
+}
+
+.mixer-value {
+    color: #FFFFFF;
+    font-size: 11px;
+    min-width: 45px;
+}
+
+.mixer-btn-m,
+.mixer-btn-s {
+    background-color: #333335;
+    color: #B0B0B3;
+    border: 1px solid #5D5D5F;
     border-radius: 4px;
-    padding: 6px;
-    margin: 2px;
+    min-width: 28px;
+    min-height: 28px;
 }
 
-.task-progress {
+.mixer-btn-m:checked,
+.mixer-btn-s:checked {
+    background-color: #35A849;
+    color: #FFFFFF;
+    border-color: #35A849;
+}
+
+/* Slider de volume do mixer */
+.scale.mixer-scale trough {
+    background-color: #5D5D5F;
+    border-radius: 4px;
+}
+
+.scale.mixer-scale fill {
+    background-color: #35A849;
+    border-radius: 4px;
+}
+
+.scale.mixer-scale slider {
+    background-color: #B0B0B3;
+    border-radius: 8px;
+    min-width: 14px;
     min-height: 14px;
 }
 
-.empty-state {
-    color: shade(@fg_color, 0.6);
-    font-style: italic;
+/* ============================================================
+   Player Bar (rodapé)
+   ============================================================ */
+.player-bar {
+    background-color: #232325;
+    color: #FFFFFF;
+    border-top: 1px solid #38383A;
+    padding: 6px 12px;
+}
+
+.player-bar .transport-btn {
+    background-color: #333335;
+    color: #FFFFFF;
+    border: 1px solid #5D5D5F;
+    border-radius: 4px;
+    min-width: 40px;
+    min-height: 40px;
+}
+
+.player-bar .transport-btn:hover {
+    background-color: #4D4D4F;
+}
+
+.player-bar .play-btn {
+    background-color: #6BB746;
+    color: #FFFFFF;
+    border-radius: 4px;
+    min-width: 48px;
+    min-height: 48px;
+}
+
+.player-bar .play-btn:hover {
+    background-color: #35A849;
+}
+
+.player-bar .lbl-faixa {
+    color: #FFFFFF;
+    font-size: 13px;
+}
+
+.player-bar .lbl-faixa-dim {
+    color: #B0B0B3;
+    font-size: 11px;
+}
+
+.scale.player-scale trough {
+    background-color: #5D5D5F;
+    border-radius: 4px;
+}
+
+.scale.player-scale fill {
+    background-color: #35A849;
+    border-radius: 4px;
+}
+
+.scale.player-scale slider {
+    background-color: #B0B0B3;
+    border-radius: 8px;
+    min-width: 12px;
+    min-height: 12px;
+}
+
+.scale.volume-scale trough {
+    background-color: #5D5D5F;
+    border-radius: 4px;
+}
+
+.scale.volume-scale fill {
+    background-color: #35A849;
+    border-radius: 4px;
+}
+
+.scale.volume-scale slider {
+    background-color: #B0B0B3;
+    border-radius: 8px;
+    min-width: 12px;
+    min-height: 12px;
+}
+
+.player-bar .extra-btn {
+    background-color: #333335;
+    color: #B0B0B3;
+    border: 1px solid #5D5D5F;
+    border-radius: 4px;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+.player-bar .extra-btn:hover {
+    background-color: #4D4D4F;
+}
+
+.btn-favorito-ativo {
+    color: #E53935;
+}
+
+/* ============================================================
+   Labels e texto
+   ============================================================ */
+.dim-label {
+    color: #B0B0B3;
+}
+
+.status-processamento {
+    color: #B0B0B3;
+    font-size: 12px;
+}
+
+.info-bar {
+    background-color: #38383A;
+    color: #FFFFFF;
+}
+
+/* ============================================================
+   Botões gerais
+   ============================================================ */
+.btn-suggested {
+    background-color: #35A849;
+    color: #FFFFFF;
+    border-radius: 4px;
+}
+
+.btn-suggested:hover {
+    background-color: #6BB746;
 }

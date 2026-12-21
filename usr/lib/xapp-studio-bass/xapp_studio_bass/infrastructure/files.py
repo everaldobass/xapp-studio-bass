@@ -88,3 +88,33 @@ def ensure_free_space(path: Path | str, needed_bytes: int) -> None:
             f"Espaco insuficiente: necessario {needed_bytes} bytes, livre {free} bytes.",
             detail=f"Caminho: {p}, livre={free}, necessario={needed_bytes}",
         )
+
+
+def duracao_ffprobe(caminho: str | Path, timeout: int = 30) -> float:
+    """Retorna a duracao do arquivo em segundos via ffprobe, ou 0.0 se nao puder ler."""
+    import shutil
+    import subprocess
+
+    if not shutil.which("ffprobe"):
+        return 0.0
+    try:
+        resultado = subprocess.run(
+            [
+                "ffprobe",
+                "-v",
+                "error",
+                "-show_entries",
+                "format=duration",
+                "-of",
+                "default=nw=1:nk=1",
+                str(caminho),
+            ],
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+        if resultado.returncode == 0 and resultado.stdout.strip():
+            return float(resultado.stdout.strip())
+    except Exception:
+        pass
+    return 0.0
